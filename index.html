@@ -67,6 +67,9 @@ code{background:var(--line);padding:1px 5px;border-radius:5px;overflow-wrap:anyw
 .rev p{margin:6px 0 0;font-size:15px}
 .hint{font-size:13px;color:var(--mute);margin-top:14px}
 .hide{display:none}
+.ctf{display:flex;flex-direction:column;gap:4px;margin-top:20px;padding:20px;border-radius:16px;background:#160d1a;color:#f4eef6;text-decoration:none;border:1px solid #3a2a44;transition:transform .15s,border-color .15s}
+.ctf:hover,.ctf:focus-visible{border-color:var(--rose);transform:translateY(-2px);outline:none}
+.ctf .prompt{color:#7ee2a8}.ctf b{font-family:"Inter Tight",sans-serif;font-size:22px;font-weight:500}.ctf span:last-child{color:#b0a0ba;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:600px){.nav .btn{flex:1}}
 </style>
@@ -82,6 +85,11 @@ code{background:var(--line);padding:1px 5px;border-radius:5px;overflow-wrap:anyw
       <button class="btn pri" id="mixBtn">Змішаний тест: 30 питань з усіх тем</button>
       <span class="best" id="mixBest"></span>
     </div>
+    <a class="ctf" href="https://vrkvlv.github.io/test-ooc/ctf.html">
+      <span class="prompt" style="margin:0">$ ./os-ctf</span>
+      <b>Практика: OS-CTF</b>
+      <span>Термінал Linux із 35 захованими прапорами. Знайди їх командами з лекцій.</span>
+    </a>
   </section>
 
   <section id="quiz" class="quiz hide" aria-live="polite">
