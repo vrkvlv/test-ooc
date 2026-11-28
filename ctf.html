@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OS-CTF: термінал</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&family=Inter+Tight:wght@300;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab bench, focused and playful like a CTF scoreboard
+   IDEA: a real terminal session beside a printed task sheet with answer boxes
+   PICTURE: the terminal itself, large, left; the scoreboard of 35 flags on the right
+   COLOUR and TYPE: terminal near-black with mint text and rose errors; panel plum-white; JetBrains Mono + Inter
+   LAYOUT: two columns above 960px, stacked below; terminal first */
+:root{color-scheme:light dark;--bg:light-dark(#f4eff3,#160d1a);--panel:light-dark(#ffffff,#21162a);--line:light-dark(#e3d7e0,#3a2a44);--ink:light-dark(#1d1320,#f4eef6);--mute:light-dark(#6b5a70,#b0a0ba);--rose:light-dark(#c2185b,#ff8fa3);--ok:light-dark(#1b7f4a,#6fdc9c);--okbg:light-dark(#e3f5ea,#183326);
+--term:#0e0b12;--tink:#e8e2ee;--tgreen:#7ee2a8;--terr:#ff8fa3;--tdim:#8e8199;--tblue:#8fb8ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1400px;margin:0 auto;padding:20px max(3vw,12px) 32px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin-bottom:14px}
+h1{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;font-size:clamp(26px,3.6vw,38px);line-height:1.05;margin:0}
+h1 b{font-weight:600}
+.sub{color:var(--mute);margin:4px 0 0;max-width:70ch}
+.score{font-family:"Inter Tight",sans-serif;font-size:15px;color:var(--mute);white-space:nowrap}
+.score b{font-size:28px;color:var(--rose);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:960px){.grid{grid-template-columns:minmax(0,1fr)}}
+.term{background:var(--term);color:var(--tink);border-radius:14px;border:1px solid #2b2233;font:13.5px/1.45 "JetBrains Mono",ui-monospace,monospace;height:min(78vh,820px);display:flex;flex-direction:column;overflow:hidden;position:sticky;top:12px}
+@media(max-width:960px){.term{position:relative;top:0;height:62vh}}
+.tbar{display:flex;align-items:center;gap:7px;padding:9px 12px;border-bottom:1px solid #2b2233;color:var(--tdim);font-size:12px}
+.tbar i{width:11px;height:11px;border-radius:50%;background:#3a2f42;display:block}.tbar i:first-child{background:var(--terr)}
+.tbar span{margin-left:8px}
+.out{flex:1;overflow-y:auto;padding:12px 14px 4px;white-space:pre-wrap;word-break:break-word;cursor:text}
+.out .e{color:var(--terr)}.out .p{color:var(--tgreen)}.out .p .d{color:var(--tblue)}.out .m{color:var(--tdim)}
+.line{display:flex;padding:0 14px 12px;cursor:text}
+.line .p{color:var(--tgreen);white-space:pre;flex:none}.line .p .d{color:var(--tblue)}
+.line input{flex:1;background:transparent;border:0;outline:0;color:var(--tink);font:inherit;padding:0;caret-color:var(--tgreen);min-width:0}
+.tasks{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 16px 16px}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0 4px}.bar i{display:block;height:100%;background:var(--rose);transition:width .3s}
+.grp{margin-top:14px}
+.grp h2{font-family:"Inter Tight",sans-serif;font-size:17px;font-weight:600;margin:0 0 2px;display:flex;justify-content:space-between;gap:8px}
+.grp h2 span{font-weight:400;color:var(--mute);font-size:13px;white-space:nowrap}
+.grp .dir{font:12px "JetBrains Mono",monospace;color:var(--mute);margin-bottom:6px}
+.t{border-top:1px solid var(--line);padding:9px 0}
+.t p{margin:0 0 6px;font-size:14px}.t p b{color:var(--mute);font-weight:600;margin-right:4px;font-variant-numeric:tabular-nums}
+.t code{font:12.5px "JetBrains Mono",monospace;background:var(--line);padding:1px 5px;border-radius:5px}
+.ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ans input{font:15px "JetBrains Mono",monospace;width:13ch;min-height:38px;padding:6px 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.ans input:focus-visible,.btn:focus-visible{outline:3px solid var(--rose);outline-offset:1px}
+.btn{font:inherit;font-weight:600;font-size:14px;min-height:38px;padding:6px 14px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--rose)}
+.msg{font-size:13px;color:var(--mute)}.msg.bad{color:var(--rose)}
+.t.done{}.t.done .ans input{border-color:var(--ok);background:var(--okbg);color:var(--ok)}.t.done .msg{color:var(--ok);font-weight:600}
+.foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px;font-size:13px;color:var(--mute)}
+.reset{font:inherit;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;padding:6px 0;min-height:32px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header>
+  <div><h1><b>OS-CTF</b> · знайди 35 прапорів</h1>
+  <p class="sub">Термінал ліворуч — це імітація Linux: каталоги, процеси, права, пристрої. Кожен токен — 8 шістнадцяткових символів. Приманок багато, правильний токен дає лише задумана команда.</p></div>
+  <div class="score"><b id="cnt">0</b> / 35 знайдено</div>
+ </header>
+ <div class="grid">
+  <section class="term" aria-label="Термінал">
+   <div class="tbar"><i></i><i></i><i></i><span>student@os-lab — bash</span></div>
+   <div class="out" id="out" role="log" aria-live="polite"></div>
+   <label class="line" id="line"><span class="p" id="ps"></span><input id="cmd" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Команда"></label>
+  </section>
+  <section class="tasks" aria-label="Завдання">
+   <div class="bar"><i id="bar"></i></div>
+   <div id="list"></div>
+   <div class="foot"><span>Прогрес зберігається в цьому браузері.</span><button class="reset" id="resetP">Скинути прогрес</button></div>
+  </section>
+ </div>
+</div>
+<script>
+// ===== OS-CTF terminal core: virtual FS, processes, shell =====
+const REAL={f1:'465b039c',f2:'f3ca4f3a',f3:'be008e92',f4:'4b1c9447',f5:'3b0f71b6',f6:'125ea049',f7:'54beeaff',
+p1:'2e2321b7',p2:'5977b1f7',p3:'ffe935bb',p4:'3f02e542',p5:'9b99791e',p6:'7a76321d',
+u1:'7cf632b8',u2:'831b375a',u3:'758c2d51',u4:'32e19bf2',u5:'b1e12048',u6:'66a50908',
+i1:'bea07609',i2:'a4fda94f',i3:'56b35455',i4:'d35a691b',i5:'5a674964',i6:'cb8a4ec5',
+m1:'ed6a3a4b',m2:'4344c5a5',m3:'b7e63c77',m4:'82886323',m5:'510ada6f',
+d1:'b9f81894',d2:'14a43dda',d3:'34b4cca5',d4:'29e22166',d5:'caacd817'};
+
+const TASKS=[
+{g:'Файли і файлова система',dir:'ctf/m2-files',items:[
+['f1','Токен у файлі, який насправді є gzip-архівом, хоча має розширення .txt.'],
+['f2','Токен у прихованому файлі цього каталогу.'],
+['f3','Токен — у назві файлу, який є жорстким посиланням на anchor.txt (а не копією).'],
+['f4','Токен у файлі з номером inode 424242.'],
+['f5','Токен у файлі, вміст якого змінювали найпізніше.'],
+['f6','Токен — у назві кінцевого файлу, до якого веде ланцюжок посилань start.'],
+['f7','Токен в останньому рядку файлу encoded.txt, записаному в закодованому вигляді.']]},
+{g:'Процеси і потоки',dir:'ctf/m3-proc',items:[
+['p1','Токен — у командному рядку батьківського процесу зомбі.'],
+['p2','Токен — значення змінної TOKEN у середовищі процесу envkeeper.'],
+['p3','Токен — назва поточного каталогу процесу backupd.'],
+['p4','Запусти ./probe. Токен лежить у файлі codes/<код завершення probe>.txt.'],
+['p5','Процес saver збереже токен у /tmp/saver.out, якщо завершити його ввічливо. Якщо вбити силою, дані зникнуть (тоді ctf-reset).'],
+['p6','У системі дві програми hello. Токен друкує та, що стоїть у PATH другою.']]},
+{g:'Користувачі, групи і доступ',dir:'ctf/m4-users',items:[
+['u1','Токен — у назві однієї з твоїх груп (починається з tk-).'],
+['u2','Токен — у назві домашнього каталогу користувача з UID 1337.'],
+['u3','У /opt/tools лише один файл має біт SUID. Токен — у його назві.'],
+['u4','Токен у єдиному файлі в каталозі perms/, який ти можеш прочитати.'],
+['u5','Токен — ім’я користувача, якому ACL файлу report.txt дає лише право читання.'],
+['u6','Налаштуй umask так, щоб нові файли отримували права 600, і запусти ./umask-check.']]},
+{g:'Введення-виведення, IPC і сокети',dir:'ctf/m5-io',items:[
+['i1','Токен — той, що скрипт osf-streams пише в stderr.'],
+['i2','Процес logger тримає відкритим файл, який уже видалили. Токен — у вмісті цього файлу.'],
+['i3','Токен — у відповіді TCP-служби, яка слухає лише на 127.0.0.1.'],
+['i4','Токен — з єдиного іменованого каналу в каталозі t04.'],
+['i5','Токен у рядку файлу log.txt, що трапляється найбільше разів.'],
+['i6','Токен у рядку data.txt, де 3-тє поле (розділювач «:») є найбільшим числом.']]},
+{g:'Пам’ять і програми',dir:'ctf/m6-mem',items:[
+['m1','Токен — у назві нестандартної бібліотеки, завантаженої в пам’ять процесу mapper.'],
+['m2','Програма app не запускається. Токен — у назві бібліотеки, якої їй бракує.'],
+['m3','Токен — у назві єдиної програми в bin/, зібраної статично.'],
+['m4','Токен — у назві процесу, що займає найбільше фізичної пам’яті (RSS).'],
+['m5','Токен — у назві пакета, який встановив файл /usr/bin/ctfpeek.']]},
+{g:'Пристрої і зберігання',dir:'ctf/m8-dev',items:[
+['d1','Токен — у мітці (LABEL) розділу з файловою системою exFAT.'],
+['d2','Токен — перші 8 символів UUID розділу, змонтованого в /data.'],
+['d3','Токен — у назві точки монтування, де закінчилися inode, хоча місця ще багато.'],
+['d4','Токен — серійний номер USB-пристрою, який підключили останнім.'],
+['d5','Токен — у назві єдиного блокового пристрою в каталозі devs/.']]}
+];
+
+function makeWorld(){
+// ---------- deterministic decoys ----------
+let seed=20261128;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+const realSet=new Set(Object.values(REAL));
+const dec=()=>{let s;do{s='';for(let i=0;i<8;i++)s+='0123456789abcdef'[Math.floor(rnd()*16)]}while(realSet.has(s));return s};
+const tk=t=>'token: '+t;
+
+const MIN=60000,DAY=86400000;
+const NOW=Date.UTC(2026,10,28,10,0);
+const T0=Date.UTC(2026,10,20,9,0);
+const W={NOW,N:{},ino:5000,procs:[],listen:[],users:[],groups:[],env:{},cwd:'/home/student',umask:0o022,last:0,pipestatus:[0],hist:[],saver:'alive'};
+const N=W.N;
+function node(type,o={}){const ino=o.ino||W.ino++;N[ino]=Object.assign({ino,type,mode:type==='d'?0o755:0o644,uid:0,gid:0,mtime:T0,ctime:o.mtime||T0,nlink:type==='d'?2:1,content:'',children:type==='d'?{}:null},o,{ino});if(o.ctime==null)N[ino].ctime=N[ino].mtime;return ino}
+W.root=node('d',{ino:2});N[2].children['.']=2;N[2].children['..']=2;
+function dirOf(path,owner){const parts=path.split('/').filter(Boolean);let cur=2;let p='';for(const s of parts){p+='/'+s;let c=N[cur].children[s];if(c==null){const own=p.startsWith('/home/student')?1000:0;c=node('d',{uid:owner!=null?owner:own,gid:owner!=null?owner:own,mtime:T0});N[c].children['.']=c;N[c].children['..']=cur;N[cur].children[s]=c;N[cur].nlink++}cur=c}return cur}
+function split(path){const i=path.lastIndexOf('/');return [path.slice(0,i)||'/',path.slice(i+1)]}
+function file(path,o={}){const [d,b]=split(path);const own=path.startsWith('/home/student')?1000:0;if(o.uid==null){o.uid=own;o.gid=own}const ino=node(o.type||'f',o);N[dirOf(d)].children[b]=ino;return ino}
+function hard(path,ino){const [d,b]=split(path);N[dirOf(d)].children[b]=ino;N[ino].nlink++}
+function sym(path,target,o={}){return file(path,Object.assign({type:'l',target,mode:0o777},o))}
+const at=(d,h=0,m=0)=>Date.UTC(2026,10,d,h,m);
+W.helpers={node,file,dirOf,hard,sym,split,dec,tk,at,MIN,DAY};
+
+// ---------- users / groups ----------
+W.users=[[0,'root',0,'/root','/bin/bash'],[1,'daemon',1,'/usr/sbin','/usr/sbin/nologin'],[33,'www-data',33,'/var/www','/usr/sbin/nologin'],[65534,'nobody',65534,'/nonexistent','/usr/sbin/nologin'],[110,'sshd',65534,'/run/sshd','/usr/sbin/nologin'],
+[1000,'student',1000,'/home/student','/bin/bash'],[1001,'anna',1001,'/home/anna','/bin/bash'],[1002,'bohdan',1002,'/home/bohdan','/bin/bash'],
+[1373,'trickster',1373,'/home/h_'+dec(),'/bin/bash'],[1500,'ghost',1337,'/home/h_'+dec(),'/bin/bash'],[1337,'leet',1337,'/home/h_'+REAL.u2,'/bin/bash'],[3137,'mirror',3137,'/home/h_'+dec(),'/bin/sh'],[13370,'leetish',1001,'/home/h_'+dec(),'/bin/bash']];
+W.groups=[[0,'root',[]],[4,'adm',[]],[27,'sudo',['anna']],[33,'www-data',[]],[100,'users',['student']],[1000,'student',[]],[1001,'anna',[]],[1002,'bohdan',[]],[1337,'leet',['ghost']],[1373,'trickster',[]],[3137,'mirror',[]],
+[3001,'tk-'+REAL.u1,['student']],[3002,'tx-'+dec(),['anna']],[3003,'tk-'+dec(),['bohdan']],[3004,'ctf',['student']],[65534,'nogroup',[]]];
+W.me={uid:1000,gid:1000,groups:[1000,100,3001,3004]};
+const uname=u=>{const x=W.users.find(r=>r[0]===u);return x?x[1]:String(u)};const gname=g=>{const x=W.groups.find(r=>r[0]===g);return x?x[1]:String(g)};
+W.uname=uname;W.gname=gname;
+file('/etc/passwd',{content:W.users.map(u=>`${u[1]}:x:${u[0]}:${u[2]}:${u[1]==='leet'?'Leet User':u[1]==='ghost'?'Ghost (group leet)':''},,,:${u[3]}:${u[4]}`).join('\n')+'\n'});
+file('/etc/group',{content:W.groups.map(g=>`${g[1]}:x:${g[0]}:${g[2].join(',')}`).join('\n')+'\n'});
+file('/etc/shadow',{mode:0o640,gid:42,content:'root:*:19700:0:99999:7:::\n'});
+file('/etc/hostname',{content:'os-lab\n'});
+file('/etc/hosts',{content:'127.0.0.1 localhost\n127.0.1.1 os-lab\n'});
+file('/etc/fstab',{content:'# <file system> <mount point> <type> <options> <dump> <pass>\nUUID=6d5b9f2e-1b8a-4c1e-9e41-0c7f1b2a9d10 / ext4 defaults 0 1\nUUID=3A1C-9F02 /boot/efi vfat umask=0077 0 1\nUUID='+REAL.d2+'-77c1-4e2a-9b10-5d3e8a61f0c4 /data ext4 defaults,noexec 0 2\nUUID='+dec()+'-1a2b-4c3d-8e9f-0a1b2c3d4e5f /backup ext4 defaults 0 2\n'});
+for(const u of W.users)if(u[3].startsWith('/home/')){const d=dirOf(u[3]);N[d].uid=u[0];N[d].gid=u[2];N[d].mode=0o750}
+N[dirOf('/home/student')].mode=0o755;
+dirOf('/root');N[dirOf('/root')].mode=0o700;
+const tmp=dirOf('/tmp');N[tmp].mode=0o1777;
+dirOf('/var/tmp');N[dirOf('/var/tmp')].mode=0o1777;
+
+// ---------- /usr/bin commands ----------
+W.CMDS='ls cat head tail wc grep sort uniq cut tr base64 file xxd stat find readlink realpath zcat gunzip id groups whoami getfacl ps pgrep pstree lsof ss nc echo printf env printenv df lsblk findmnt mount dmesg ldd readelf dpkg free chmod touch mkdir rm cp mv ln date uname which tee'.split(' ');
+for(const c of W.CMDS)file('/usr/bin/'+c,{mode:0o755,exec:'cmd:'+c,ftype:'ELF 64-bit LSB pie executable, x86-64, dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, stripped',size:142312});
+file('/usr/bin/passwd',{mode:0o4755,exec:'passwd',ftype:'ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped',size:64152});
+file('/usr/bin/sudo',{mode:0o4755,exec:'sudo',ftype:'ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped',size:232416});
+file('/usr/bin/ctfpeek',{mode:0o755,exec:'ctfpeek',ftype:'ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped',size:18440});
+file('/usr/bin/ctfpoke',{mode:0o755,exec:'ctfpeek',ftype:'ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped',size:18440});
+file('/usr/local/bin/ctfpeek-old',{mode:0o755,exec:'ctfpeek',size:18000});
+for(const l of ['libc.so.6','libm.so.6','libselinux.so.1','libpcre2-8.so.0','libz.so.1'])file('/lib/x86_64-linux-gnu/'+l,{ftype:'ELF 64-bit LSB shared object, x86-64, dynamically linked, stripped',size:2100000});
+file('/lib64/ld-linux-x86-64.so.2',{ftype:'ELF 64-bit LSB shared object, x86-64, statically linked',size:236616});
+W.dpkg=[['coreutils',W.CMDS.filter(c=>'ls cat head tail wc sort uniq cut tr base64 stat readlink realpath id groups whoami env printenv df chmod touch mkdir rm cp mv ln date uname tee'.split(' ').includes(c)).map(c=>'/usr/bin/'+c)],
+['grep',['/usr/bin/grep']],['procps',['/usr/bin/ps','/usr/bin/pgrep','/usr/bin/free']],['findutils',['/usr/bin/find']],['util-linux',['/usr/bin/lsblk','/usr/bin/findmnt','/usr/bin/mount','/usr/bin/dmesg']],
+['pkg-'+dec(),['/usr/bin/ctfpoke','/usr/share/doc/ctfpoke/README']],['pkg-'+REAL.m5,['/usr/bin/ctfpeek','/usr/share/man/man1/ctfpeek.1.gz']],['pkg-'+dec(),['/usr/local/bin/ctfpeek-old']],['ctf-tools-'+dec(),['/usr/share/ctf/ctfpeek.conf']]];
+file('/usr/share/ctf/ctfpeek.conf',{content:'# config for ctfpeek\n'});
+
+// ---------- hello in PATH ----------
+file('/usr/local/bin/hello',{mode:0o755,exec:'hello1',size:16400});
+file('/usr/bin/hello',{mode:0o755,exec:'hello2',size:16400});
+file('/bin/hello',{mode:0o755,exec:'hello3',size:16400});
+W.hello={hello1:dec(),hello2:REAL.p6,hello3:dec()};
+W.env={HOME:'/home/student',USER:'student',SHELL:'/bin/bash',LANG:'C.UTF-8',PATH:'/usr/local/bin:/usr/bin:/bin',PWD:'/home/student',TERM:'xterm-256color'};
+// /bin as separate dir (not symlink) to keep PATH ordering meaningful
+for(const c of ['ls','cat','echo'])file('/bin/'+c,{mode:0o755,exec:'cmd:'+c,size:142312});
+
+const H='/home/student/ctf';
+// ================= MODULE 2: FILES =================
+{const d=H+'/m2-files/t01';
+ for(let i=1;i<=8;i++){if(i===5)file(d+'/report'+i+'.txt',{gz:tk(REAL.f1)+'\n',ftype:'gzip compressed data, was "report5", from Unix, original size modulo 2^32 40',mtime:at(24,11,i)});else file(d+'/report'+i+'.txt',{content:'Звіт №'+i+'\n'+tk(dec())+'\n',mtime:at(24,11,i)})}
+ file(d+'/archive.gz',{content:'це не архів, лише текст із розширенням .gz\n'+tk(dec())+'\n'});
+ file(d+'/notes.txt',{content:'Підказка: розширення може брехати.\n'+tk(dec())+'\n'});}
+{const d=H+'/m2-files/t02';
+ file(d+'/notes.txt',{content:tk(dec())+'\n'});file(d+'/todo.txt',{content:'1. вивчити ls\n'+tk(dec())+'\n'});
+ file(d+'/.config_old',{content:'# старі налаштування\n'+tk(REAL.f2)+'\n'});
+ file(d+'/.cache/cache.db',{content:tk(dec())+'\n'});file(d+'/visible.txt',{content:'тут нічого: '+tk(dec())+'\n'});}
+{const d=H+'/m2-files/t03';
+ const a=file(d+'/anchor.txt',{content:'Я — якір. Шукай мої інші імена.\n',mtime:at(22,10)});
+ for(let i=0;i<4;i++)file(d+'/copy_'+dec()+'.txt',{content:'Я — якір. Шукай мої інші імена.\n',mtime:at(22,10)});
+ hard(d+'/link_'+REAL.f3+'.txt',a);
+ sym(d+'/sym_'+dec()+'.txt','anchor.txt');
+ file(d+'/other_'+dec()+'.txt',{content:'інший файл\n'});}
+{const d=H+'/m2-files/t04';
+ for(let i=1;i<=12;i++){const n=('0'+i).slice(-2);file(d+'/f'+n+'.txt',{content:tk(i===7?REAL.f4:dec())+'\n',ino:i===7?424242:(i===3?424224:(i===10?442422:undefined))})}}
+{const d=H+'/m2-files/t05';
+ const names=['alpha','bravo','charlie','delta','echo','foxtrot','golf','hotel','india','juliet'];
+ names.forEach((n,i)=>{const real=n==='golf';file(d+'/log_'+n+'.txt',{content:tk(real?REAL.f5:dec())+'\n',mtime:real?at(27,23,41):at(20+(i%7),8+i,13),ctime:n==='charlie'?at(28,9,50):(real?at(27,23,41):at(20+(i%7),8+i,13))})});}
+{const d=H+'/m2-files/t06';
+ file('/var/lib/ctf/vault/final_'+REAL.f6,{content:'Ти дійшла до кінця ланцюжка. Токен — у моєму імені.\n'});
+ file('/var/lib/ctf/vault/final_'+dec(),{content:'Не той файл.\n'});
+ sym('/var/lib/ctf/hop2','vault/final_'+REAL.f6);
+ sym(d+'/deep/hop1','/var/lib/ctf/hop2');
+ sym(d+'/start','deep/hop1');
+ sym(d+'/begin','/var/lib/ctf/vault/final_'+dec().slice(0,0)+'missing_'+dec());
+ file(d+'/final_'+dec(),{content:'Я лише схожий на кінцевий файл.\n'});}
+{const d=H+'/m2-files/t07';const b64=s=>btoa(unescape(encodeURIComponent(s)));
+ const lines=[];for(let i=0;i<6;i++)lines.push(i%2?tk(dec()):b64(tk(dec())));lines.push(b64(tk(REAL.f7)));
+ file(d+'/encoded.txt',{content:lines.join('\n')+'\n'});
+ file(d+'/plain.txt',{content:tk(dec())+'\n'});}
+
+// ================= PROCESSES (global) =================
+const P=(o)=>{W.procs.push(Object.assign({ppid:1,user:'root',stat:'S',tty:'?',env:{PATH:'/usr/bin:/bin'},cwd:'/',fds:{},maps:null,vsz:12000,rss:4000,ni:0,start:'Nov27',time:'0:00'},o))};
+P({pid:1,ppid:0,comm:'systemd',args:'/sbin/init',stat:'Ss',vsz:167800,rss:12900});
+P({pid:2,ppid:0,comm:'kthreadd',args:'[kthreadd]',vsz:0,rss:0});
+P({pid:412,comm:'systemd-journal',args:'/lib/systemd/systemd-journald',stat:'Ss',vsz:48200,rss:15300});
+P({pid:640,comm:'cron',args:'/usr/sbin/cron -f',stat:'Ss',vsz:8600,rss:2700});
+P({pid:812,comm:'sshd',args:'sshd: /usr/sbin/sshd -D',stat:'Ss',vsz:15400,rss:9100});
+P({pid:911,comm:'postgres',args:'/usr/lib/postgresql/16/bin/postgres -D /var/lib/postgresql/16/main',user:'postgres',vsz:221000,rss:30100});
+P({pid:1020,comm:'nginx',args:'nginx: master process /usr/sbin/nginx',stat:'Ss',vsz:55300,rss:5400});
+P({pid:2305,ppid:812,comm:'sshd',args:'sshd: student@pts/0',user:'student',vsz:17800,rss:7000});
+P({pid:2311,ppid:2305,comm:'bash',args:'-bash',user:'student',stat:'Ss',tty:'pts/0',env:W.env,cwd:'/home/student',fds:{0:{path:'/dev/pts/0'},1:{path:'/dev/pts/0'},2:{path:'/dev/pts/0'}},vsz:10112,rss:5376,start:'09:58'});
+// p1 zombie
+P({pid:4090,ppid:1,comm:'worker-pool',args:'/opt/pool/worker-pool --token='+REAL.p1+' --threads 2',user:'student',stat:'S',vsz:24000,rss:6100,cwd:'/opt/pool'});
+P({pid:4121,ppid:4090,comm:'worker',args:'[worker] <defunct>',user:'student',stat:'Z',vsz:0,rss:0});
+P({pid:4122,ppid:4090,comm:'worker',args:'[worker] <defunct>',user:'student',stat:'Z',vsz:0,rss:0});
+P({pid:4200,ppid:1,comm:'job-runner',args:'/opt/jobs/job-runner --token='+dec()+' --queue main',user:'student',vsz:26000,rss:7000});
+P({pid:4211,ppid:4200,comm:'job',args:'/opt/jobs/job --token='+dec(),user:'student',vsz:9000,rss:3000});
+P({pid:4300,ppid:1,comm:'cache-warm',args:'/usr/local/bin/cache-warm --token='+dec(),user:'www-data',vsz:30000,rss:9000});
+// p2 env
+P({pid:3120,ppid:1,comm:'envkeeper',args:'/opt/env/envkeeper --daemon',user:'student',env:{HOME:'/home/student',LANG:'C.UTF-8',TOKEN:REAL.p2,MODE:'daemon'},cwd:'/opt/env',vsz:14000,rss:3900});
+P({pid:3121,ppid:1,comm:'envwatch',args:'/opt/env/envwatch',user:'student',env:{HOME:'/home/student',TOKEN:dec(),MODE:'watch'},cwd:'/opt/env',vsz:14000,rss:3800});
+P({pid:3122,ppid:1,comm:'keeper',args:'/opt/env/keeper',user:'student',env:{TOKEN:dec()},cwd:'/opt/env',vsz:14000,rss:3500});
+// p3 cwd
+dirOf('/var/backups/'+REAL.p3);dirOf('/var/backups/'+dec());
+P({pid:5230,ppid:1,comm:'backupd',args:'/usr/sbin/backupd --interval 3600',cwd:'/var/backups/'+REAL.p3,user:'student',vsz:18000,rss:4400});
+P({pid:5231,ppid:1,comm:'backup-agent',args:'/usr/sbin/backup-agent',cwd:'/var/backups',user:'student',vsz:18000,rss:4200});
+// p5 saver
+P({pid:6001,ppid:1,comm:'saver',args:'/opt/saver/saver --out /tmp/saver.out',user:'student',vsz:16000,rss:4100,cwd:'/opt/saver'});
+// i2 logger
+const delIno=node('f',{content:'[deleted debug log]\n'+tk(REAL.i2)+'\n',uid:1000,gid:1000,nlink:0,mtime:at(28,9,30)});
+file('/var/log/app/debug.log.1',{content:tk(dec())+'\n',uid:1000,gid:1000});
+file('/var/log/app/app.log',{content:tk(dec())+'\n',uid:1000,gid:1000});
+P({pid:1882,ppid:1,comm:'logger',args:'/opt/app/logger --file /var/log/app/debug.log',user:'student',fds:{0:{path:'/dev/null'},1:{path:'/dev/null'},2:{path:'/dev/null'},3:{path:'/var/log/app/debug.log',ino:delIno,deleted:true},4:{path:'/var/log/app/app.log'}},cwd:'/opt/app',vsz:20000,rss:5200});
+// i3 services
+P({pid:7340,ppid:1,comm:'vaultd',args:'/opt/vault/vaultd --bind 127.0.0.1:7341',user:'student',vsz:30000,rss:7000});
+P({pid:7342,ppid:1,comm:'vaultd-pub',args:'/opt/vault/vaultd-pub --bind 0.0.0.0:7342',user:'student',vsz:30000,rss:7000});
+P({pid:7350,ppid:1,comm:'echo-svc',args:'/opt/svc/echo-svc --port 9000',user:'student',vsz:22000,rss:5000});
+W.listen=[['0.0.0.0',22,'sshd',812],['127.0.0.1',5432,'postgres',911],['0.0.0.0',80,'nginx',1020],['127.0.0.1',7341,'vaultd',7340],['0.0.0.0',7342,'vaultd-pub',7342],['0.0.0.0',9000,'echo-svc',7350],['10.0.2.15',7343,'vaultd',7340]];
+W.nc={7341:'vaultd (local only)\n'+tk(REAL.i3)+'\n',7342:'vaultd-pub\n'+tk(dec())+'\n',9000:'echo-svc ready\n'+tk(dec())+'\n',22:'SSH-2.0-OpenSSH_9.6\n',80:'HTTP/1.1 400 Bad Request\n',5432:'',7343:'vaultd (lan)\n'+tk(dec())+'\n'};
+// m1 mapper
+const stdMaps=c=>[`55d1c2a8b000-55d1c2a8d000 r--p 00000000 08:02 1311 /usr/bin/${c}`,`55d1c2a8d000-55d1c2a92000 r-xp 00002000 08:02 1311 /usr/bin/${c}`,`55d1c3f6e000-55d1c3f8f000 rw-p 00000000 00:00 0 [heap]`,`7f2b4a200000-7f2b4a228000 r--p 00000000 08:02 2201 /usr/lib/x86_64-linux-gnu/libc.so.6`,`7f2b4a228000-7f2b4a3bd000 r-xp 00028000 08:02 2201 /usr/lib/x86_64-linux-gnu/libc.so.6`];
+P({pid:7310,ppid:1,comm:'mapper',args:'/opt/map/mapper',user:'student',vsz:90000,rss:12000,maps:[...stdMaps('mapper'),'7f2b4a500000-7f2b4a504000 r-xp 00000000 08:02 9921 /usr/lib/libtk_'+REAL.m1+'.so','7f2b4a600000-7f2b4a640000 r-xp 00000000 08:02 2210 /usr/lib/x86_64-linux-gnu/libm.so.6','7ffd9b0e0000-7ffd9b101000 rw-p 00000000 00:00 0 [stack]']});
+P({pid:7311,ppid:1,comm:'mapper-lite',args:'/opt/map/mapper-lite',user:'student',vsz:80000,rss:9000,maps:[...stdMaps('mapper-lite'),'7f2b4a500000-7f2b4a504000 r-xp 00000000 08:02 9922 /usr/lib/libtk_'+dec()+'.so','7ffd9b0e0000-7ffd9b101000 rw-p 00000000 00:00 0 [stack]']});
+P({pid:7312,ppid:1,comm:'remapper',args:'/opt/map/remapper',user:'student',vsz:80000,rss:9000,maps:[...stdMaps('remapper'),'7f2b4a500000-7f2b4a504000 r-xp 00000000 08:02 9923 /usr/lib/libtk_'+dec()+'.so','7ffd9b0e0000-7ffd9b101000 rw-p 00000000 00:00 0 [stack]']});
+// m4 eaters
+P({pid:8101,ppid:1,comm:'eater-'+dec(),args:'/opt/eat/eater --reserve 20G',user:'student',vsz:20971520,rss:204800});
+P({pid:8102,ppid:1,comm:'eater-'+REAL.m4,args:'/opt/eat/eater --fill 1G',user:'student',vsz:1310720,rss:1048576});
+P({pid:8103,ppid:1,comm:'eater-'+dec(),args:'/opt/eat/eater --fill 700M',user:'student',vsz:917504,rss:716800});
+P({pid:8104,ppid:1,comm:'eater-'+dec(),args:'/opt/eat/eater --reserve 8G',user:'student',vsz:8388608,rss:98304});
+for(const lib of ['libtk_'+REAL.m1,'libtk_'+dec()])file('/usr/lib/'+lib+'.so',{ftype:'ELF 64-bit LSB shared object, x86-64, dynamically linked, stripped',size:16400});
+file('/opt/map/mapper',{mode:0o755,exec:'mapper',size:20000});
+
+// ---- task dirs for m3 ----
+{const d=H+'/m3-proc/t04';file(d+'/probe',{mode:0o755,exec:'probe',ftype:'Bourne-Again shell script, ASCII text executable',content:'#!/bin/bash\n# секрет: код завершення\n...\n'});
+ for(const c of [0,1,2,3,7,13,37,42,73,99,126,127,130,137,255])file(d+'/codes/'+c+'.txt',{content:tk(c===37?REAL.p4:dec())+'\n'});}
+// ================= USERS =================
+{const tools=['tool_'+dec(),'tool_'+REAL.u3,'tool_'+dec(),'tool_'+dec(),'tool_'+dec(),'tool_'+dec(),'tool_'+dec()];
+ tools.forEach((t,i)=>file('/opt/tools/'+t,{mode:t.endsWith(REAL.u3)?0o4755:(i===3?0o2755:(i===5?0o1755:0o755)),exec:'tool',size:9000+i*311}));}
+{const d=H+'/m4-users/t04/perms';
+ file(d+'/secret_1',{uid:0,gid:0,mode:0o600,content:tk(dec())+'\n'});
+ file(d+'/secret_2',{uid:1000,gid:1000,mode:0o040,content:tk(dec())+'\n'});
+ file(d+'/secret_3',{uid:0,gid:1000,mode:0o640,content:tk(REAL.u4)+'\n'});
+ file(d+'/secret_4',{uid:0,gid:0,mode:0o640,content:tk(dec())+'\n'});
+ file(d+'/secret_5',{uid:1000,gid:1000,mode:0o200,content:tk(dec())+'\n'});
+ file(d+'/secret_6',{uid:1001,gid:3004,mode:0o604,content:tk(dec())+'\n'});
+ N[dirOf(d)].mode=0o755;}
+// secret_6: owner anna, group ctf (student in it) -> group bits 0 -> denied; others r but group matched first
+{const d=H+'/m4-users/t05';
+ file(d+'/report.txt',{uid:1000,gid:1000,mode:0o640,content:'Квартальний звіт.\n',acl:[['user','bohdan','rw-'],['user','u-'+REAL.u5,'r--'],['user','u-'+dec(),'r-x'],['user','u-'+dec(),'rw-'],['group','ctf','rw-'],['group','tk-'+dec(),'r--']]});
+ file(d+'/notes.txt',{uid:1000,gid:1000,content:'ACL дивляться не через ls.\n',acl:[['user','u-'+dec(),'r--']]});}
+{const d=H+'/m4-users/t06';file(d+'/umask-check',{mode:0o755,exec:'umask-check',ftype:'Bourne-Again shell script, ASCII text executable',content:'#!/bin/bash\n...\n'});}
+// ================= IO =================
+{const d=H+'/m5-io/t01';file(d+'/osf-streams',{mode:0o755,exec:'osf-streams',ftype:'Bourne-Again shell script, ASCII text executable',content:'#!/bin/bash\n...\n'});W.streams=[dec(),dec(),dec(),dec()];}
+{const d=H+'/m5-io/t04';
+ file(d+'/chan.fifo',{content:'Я звичайний файл, хоч і зву себе fifo.\n'+tk(dec())+'\n'});
+ file(d+'/pipe.txt',{type:'p',mode:0o644,fifo:tk(REAL.i4)+'\n'});
+ file(d+'/stream',{content:tk(dec())+'\n'});
+ file(d+'/channel',{content:tk(dec())+'\n'});}
+{const d=H+'/m5-io/t05';const counts=[[REAL.i5,9]];for(let i=0;i<9;i++)counts.push([dec(),1+Math.floor(rnd()*8)]);
+ let lines=[];for(const [t,c] of counts)for(let k=0;k<c;k++)lines.push(tk(t));
+ for(let i=lines.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[lines[i],lines[j]]=[lines[j],lines[i]]}
+ file(d+'/log.txt',{content:lines.join('\n')+'\n'});}
+{const d=H+'/m5-io/t06';const scores=[98,230,1002,87,450,990,15,701,99,312];
+ file(d+'/data.txt',{content:scores.map((s,i)=>`user${i+1}:${s===1002?REAL.i6:dec()}:${s}`).join('\n')+'\n'});}
+// ================= MEM =================
+{const d=H+'/m6-mem/t02';file(d+'/app',{mode:0o755,exec:'app',ftype:'ELF 64-bit LSB pie executable, x86-64, dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, stripped',size:22000,
+ libs:[['linux-vdso.so.1',null,'(0x00007ffd3a1f2000)'],['libc.so.6','/lib/x86_64-linux-gnu/libc.so.6'],['libfoo_'+REAL.m2+'.so.1','not found'],['libbar_'+dec()+'.so.2','/opt/bar/lib/libbar.so.2'],['/lib64/ld-linux-x86-64.so.2',null]]});}
+{const d=H+'/m6-mem/t03/bin';const names=['prog_'+dec(),'prog_'+dec(),'prog_'+REAL.m3,'prog_'+dec(),'prog_'+dec(),'prog_'+dec()];
+ const ft=['ELF 64-bit LSB pie executable, x86-64, dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, stripped','ELF 32-bit LSB executable, Intel 80386, dynamically linked, interpreter /lib/ld-linux.so.2, not stripped','ELF 64-bit LSB executable, x86-64, statically linked, stripped','ELF 64-bit LSB pie executable, x86-64, dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, not stripped','Bourne-Again shell script, ASCII text executable','ELF 64-bit LSB shared object, x86-64, dynamically linked, stripped'];
+ names.forEach((n,i)=>file(d+'/'+n,{mode:0o755,exec:'prog',ftype:ft[i],size:16000+i*1000,static:i===2}));}
+// ================= DEVICES =================
+W.disks=[
+ {name:'nvme0n1',type:'disk',size:'476.9G',parts:[{name:'nvme0n1p1',fs:'vfat',label:'ESP',uuid:'3A1C-9F02',mp:'/boot/efi',size:'512M'},{name:'nvme0n1p2',fs:'ext4',label:'root',uuid:'6d5b9f2e-1b8a-4c1e-9e41-0c7f1b2a9d10',mp:'/',size:'468G'}]},
+ {name:'sda',type:'disk',size:'57.3G',parts:[{name:'sda1',fs:'exfat',label:'USB-'+REAL.d1,uuid:'64A2-3F1B',mp:'/media/student/USB-'+REAL.d1,size:'57.3G'}]},
+ {name:'sdb',type:'disk',size:'931.5G',parts:[{name:'sdb1',fs:'ntfs',label:'USB-'+dec(),uuid:'5E2C7A1B2C79F1A3',mp:'/media/student/WIN',size:'931.5G'}]},
+ {name:'sdc',type:'disk',size:'14.6G',parts:[{name:'sdc1',fs:'vfat',label:'USB-'+dec(),uuid:'B1C2-0D4E',mp:'',size:'14.6G'}]},
+ {name:'sdd',type:'disk',size:'200G',parts:[{name:'sdd1',fs:'ext4',label:'data',uuid:REAL.d2+'-77c1-4e2a-9b10-5d3e8a61f0c4',mp:'/data',size:'200G'}]},
+ {name:'sde',type:'disk',size:'200G',parts:[{name:'sde1',fs:'ext4',label:'backup',uuid:dec()+'-1a2b-4c3d-8e9f-0a1b2c3d4e5f',mp:'/backup',size:'200G'},{name:'sde2',fs:'ext4',label:'data-old',uuid:dec()+'-90ab-4cde-8f01-23456789abcd',mp:'',size:'50G'}]},
+ {name:'sdf',type:'disk',size:'100G',parts:[{name:'sdf1',fs:'xfs',label:'cache',uuid:'0e1d2c3b-4a59-4687-9a1b-c2d3e4f5a6b7',mp:'/srv/cache_'+REAL.d3,size:'100G'},{name:'sdf2',fs:'ext4',label:'cache2',uuid:'1f2e3d4c-5b6a-4798-8a7b-6c5d4e3f2a1b',mp:'/srv/cache_'+dec(),size:'100G'}]},
+ {name:'loop0',type:'loop',size:'63.9M',parts:[],fs:'squashfs',mp:'/snap/core20/2105'}];
+const dc=dec();
+W.mounts=[['/dev/nvme0n1p2','/','ext4','rw,relatime','468G','201G','244G','46%','30M','1.2M','29M','4%'],
+['/dev/nvme0n1p1','/boot/efi','vfat','rw,relatime,umask=0077','511M','6.1M','505M','2%','0','0','0','-'],
+['tmpfs','/tmp','tmpfs','rw,nosuid,nodev','7.8G','12M','7.8G','1%','2.0M','41','2.0M','1%'],
+['/dev/sda1','/media/student/USB-'+REAL.d1,'exfat','rw,nosuid,nodev,relatime','57G','12G','45G','21%','0','0','0','-'],
+['/dev/sdb1','/media/student/WIN','ntfs3','rw,nosuid,nodev,relatime','932G','400G','532G','43%','512K','210K','302K','41%'],
+['/dev/sdd1','/data','ext4','rw,noexec,relatime','196G','40G','146G','22%','12M','310K','12M','3%'],
+['/dev/sde1','/backup','ext4','rw,relatime','196G','150G','36G','81%','12M','2.1M','9.9M','18%'],
+['/dev/sdf1','/srv/cache_'+REAL.d3,'ext4','rw,relatime','98G','11G','82G','12%','6.4M','6.4M','0','100%'],
+['/dev/sdf2','/srv/cache_'+dc,'ext4','rw,relatime','98G','90G','3.1G','97%','6.4M','1.1M','5.3M','17%'],
+['proc','/proc','proc','rw,nosuid,nodev,noexec','0','0','0','-','0','0','0','-']];
+W.disks[6].parts[1].mp='/srv/cache_'+dc;W.disks[6].parts[0].fs='ext4';
+for(const m of W.mounts)if(m[1]!=='/proc')dirOf(m[1]);
+const ser=[dec(),dec(),dec(),REAL.d4];
+W.dmesg=['[    0.000000] Linux version 6.8.0-49-generic (buildd@lcy02) (gcc 13.2.0)','[    0.412211] ACPI: Core revision 20230628','[    1.231402] nvme nvme0: 8/0/0 default/read/poll queues','[    1.502113] EXT4-fs (nvme0n1p2): mounted filesystem with ordered data mode',
+...ser.flatMap((s,i)=>{const t=(1200+i*1450+i*i*37).toFixed(6).padStart(12);const port=['1-1','1-2','2-1','1-3'][i];const prod=['SanDisk Ultra','Kingston DataTraveler','Generic Flash Disk','Transcend JetFlash'][i];return [`[${t}] usb ${port}: new high-speed USB device number ${i+3} using xhci_hcd`,`[${t}] usb ${port}: Product: ${prod}`,`[${t}] usb ${port}: SerialNumber: ${s}`,`[${t}] sd ${i+2}:0:0:0: [sd${'abcd'[i]}] Attached SCSI removable disk`]}),
+'[ 6102.118804] EXT4-fs (sdf1): mounted filesystem with ordered data mode','[ 6411.441201] EXT4-fs warning (sdf1): ext4_new_inode: no free inodes left'];
+{const d=H+'/m8-dev/t05/devs';
+ [['c',1,3,'dev_'+dec()],['c',4,64,'dev_'+dec()],['b',8,17,'dev_'+REAL.d5],['c',5,0,'dev_'+dec()],['c',136,2,'dev_'+dec()],['c',1,8,'dev_'+dec()]].forEach(([t,a,b,n])=>file(d+'/'+n,{type:t,major:a,minor:b,mode:0o660,uid:0,gid:6}));
+ file(d+'/README.notes',{content:'тут лише спеціальні файли пристроїв\n'});}
+for(const [t,a,b,n] of [['b',8,0,'sda'],['b',8,1,'sda1'],['b',259,0,'nvme0n1'],['b',259,1,'nvme0n1p1'],['b',259,2,'nvme0n1p2'],['c',1,3,'null'],['c',1,8,'random'],['c',1,9,'urandom'],['c',1,5,'zero'],['c',5,0,'tty'],['c',136,0,'pts/0']])file('/dev/'+n,{type:t,major:a,minor:b,mode:t==='b'?0o660:0o666,gid:t==='b'?6:0});
+// ---------- task READMEs & TASKS.txt ----------
+let all='Завдання OS-CTF. Кожен токен — 8 шістнадцяткових символів (token: ...).\nТокенів-приманок багато: правильний знаходить лише задумана команда.\nПеревіряй відповіді на панелі праворуч. Команда help — список команд.\n\n';
+let n=1;
+const dirs={m2:'m2-files',m3:'m3-proc',m4:'m4-users',m5:'m5-io',m6:'m6-mem',m8:'m8-dev'};
+for(const g of TASKS){all+='== '+g.g+' ('+g.dir.replace('ctf/','~/ctf/')+') ==\n';let k=1;for(const [id,txt] of g.items){const tdir='/home/student/'+g.dir+'/t'+('0'+k).slice(-2);dirOf(tdir);file(tdir+'/README.txt',{content:`${String(n).padStart(2,'0')}. ${txt}\n`,mtime:at(20,9)});all+=`${String(n).padStart(2,'0')}. [t${('0'+k).slice(-2)}] ${txt}\n`;n++;k++}all+='\n'}
+file('/home/student/TASKS.txt',{content:all,mtime:at(20,9)});
+file('/home/student/.bashrc',{content:'# ~/.bashrc\nexport PATH=/usr/local/bin:/usr/bin:/bin\n',mtime:at(20,9)});
+file('/home/student/notes.txt',{content:'мої нотатки\n'});
+return W;
+}
+
+// ===== shell: path lookup, commands, parser =====
+function makeShell(){
+let W=makeWorld();
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const p2=n=>String(n).padStart(2,'0');
+const fmtDate=ms=>{const d=new Date(ms);return `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`};
+const fmtFull=ms=>{const d=new Date(ms);return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}.000000000 +0200`};
+const tick=()=>{W.NOW+=60000;return W.NOW};
+const SIG={HUP:1,INT:2,QUIT:3,KILL:9,USR1:10,SEGV:11,USR2:12,PIPE:13,TERM:15,CHLD:17,CONT:18,STOP:19,TSTP:20};
+const SIGN=Object.fromEntries(Object.entries(SIG).map(([k,v])=>[v,k]));
+const N=()=>W.N;
+const home=()=>W.env.HOME;
+function absPath(p){if(p==null||p==='')return W.cwd;if(p==='~'||p.startsWith('~/'))p=home()+p.slice(1);if(!p.startsWith('/'))p=(W.cwd==='/'?'':W.cwd)+'/'+p;return p}
+function canon(p){const out=[];for(const s of p.split('/')){if(!s||s==='.')continue;if(s==='..')out.pop();else out.push(s)}return '/'+out.join('/')}
+const tildify=p=>p===home()?'~':p.startsWith(home()+'/')?'~'+p.slice(home().length):p;
+
+// ---------- /proc ----------
+let fake=900000;const fakeIno={};const fi=k=>fakeIno[k]||(fakeIno[k]=fake++);
+const proc=pid=>W.procs.find(p=>p.pid===pid);
+function syn(type,path,o={}){return Object.assign({type,ino:fi(path),mode:type==='d'?0o555:(type==='l'?0o777:0o444),uid:0,gid:0,mtime:W.NOW,ctime:W.NOW,nlink:1,content:'',synthetic:true},o)}
+function procLookup(rest,follow,base){
+ if(rest[0]==='self')rest=['2311',...rest.slice(1)];
+ const path='/proc'+(rest.length?'/'+rest.join('/'):'');
+ if(!rest.length)return {node:syn('d',path,{list:['self','meminfo','sys','cpuinfo',...W.procs.map(p=>String(p.pid))]}),path};
+ if(rest[0]==='meminfo'&&rest.length===1)return {node:syn('f',path,{content:'MemTotal:       16166344 kB\nMemFree:         1258304 kB\nMemAvailable:    9331012 kB\nBuffers:          402112 kB\nCached:          8312004 kB\nSwapTotal:       2097148 kB\nSwapFree:        1779196 kB\nDirty:              1480 kB\nWriteback:             0 kB\n'}),path};
+ if(rest[0]==='cpuinfo'&&rest.length===1)return {node:syn('f',path,{content:'processor\t: 0\nmodel name\t: Virtual CPU\n'}),path};
+ if(rest[0]==='sys'){const tree={sys:['kernel'],'sys/kernel':['randomize_va_space','hostname'],'sys/kernel/randomize_va_space':'2\n','sys/kernel/hostname':'os-lab\n'};const k=rest.join('/');const v=tree[k];if(v==null)return {err:'No such file or directory'};return Array.isArray(v)?{node:syn('d',path,{list:v}),path}:{node:syn('f',path,{content:v}),path}}
+ const pid=+rest[0];const pr=proc(pid);if(!pr||!/^\d+$/.test(rest[0]))return {err:'No such file or directory'};
+ const own=W.users.find(u=>u[1]===pr.user);const uid=own?own[0]:0;
+ if(rest.length===1)return {node:syn('d',path,{list:['cmdline','comm','cwd','environ','fd','maps','status'],uid,gid:uid}),path};
+ const f=rest[1];
+ const tail=rest.slice(2);
+ if(f==='cmdline'&&!tail.length)return {node:syn('f',path,{content:pr.stat==='Z'?'':pr.args.replace(/ /g,'\0')+'\0',uid,gid:uid}),path};
+ if(f==='comm'&&!tail.length)return {node:syn('f',path,{content:pr.comm+'\n',uid,gid:uid}),path};
+ if(f==='environ'&&!tail.length)return {node:syn('f',path,{mode:0o400,content:Object.entries(pr.env||{}).map(([k,v])=>k+'='+v+'\0').join(''),uid,gid:uid}),path};
+ if(f==='maps'&&!tail.length)return {node:syn('f',path,{content:(pr.maps||[`55d1c2a8b000-55d1c2a8d000 r--p 00000000 08:02 1311 ${pr.args.split(' ')[0]}`,'7f2b4a200000-7f2b4a228000 r--p 00000000 08:02 2201 /usr/lib/x86_64-linux-gnu/libc.so.6','7ffd9b0e0000-7ffd9b101000 rw-p 00000000 00:00 0 [stack]']).join('\n')+'\n',uid,gid:uid}),path};
+ if(f==='status'&&!tail.length){const st={R:'R (running)',S:'S (sleeping)',Ss:'S (sleeping)',Z:'Z (zombie)',T:'T (stopped)',D:'D (disk sleep)'}[pr.stat]||pr.stat;return {node:syn('f',path,{content:`Name:\t${pr.comm}\nState:\t${st}\nPid:\t${pr.pid}\nPPid:\t${pr.ppid}\nUid:\t${uid}\t${uid}\t${uid}\t${uid}\nGid:\t${uid}\t${uid}\t${uid}\t${uid}\nVmSize:\t${String(pr.vsz).padStart(8)} kB\nVmRSS:\t${String(pr.rss).padStart(8)} kB\nThreads:\t1\n`,uid,gid:uid}),path}}
+ if(f==='cwd'){const ln=syn('l',path,{target:pr.cwd,uid,gid:uid});if(!tail.length&&!follow)return {node:ln,path};if(uid!==W.me.uid&&W.me.uid!==0)return {err:'Permission denied'};return lookup(pr.cwd+(tail.length?'/'+tail.join('/'):''),follow)}
+ if(f==='fd'){if(uid!==W.me.uid&&W.me.uid!==0)return {err:'Permission denied'};
+  if(!tail.length)return {node:syn('d',path,{mode:0o500,list:Object.keys(pr.fds||{}),uid,gid:uid}),path};
+  const fd=(pr.fds||{})[tail[0]];if(!fd||tail.length>1)return {err:'No such file or directory'};
+  const ln=syn('l',path,{target:fd.path+(fd.deleted?' (deleted)':''),mode:0o700,uid,gid:uid,fdRef:fd});
+  if(!follow)return {node:ln,path};
+  if(fd.ino)return {node:W.N[fd.ino],path:fd.path};
+  return lookup(fd.path,true)}
+ return {err:'No such file or directory'};
+}
+function lookup(p,follow=true,depth=0){
+ const a=absPath(p);const parts=a.split('/').filter(Boolean);
+ let cur=2,cp=[];
+ for(let i=0;i<parts.length;i++){const s=parts[i];
+  if(s==='.')continue;if(s==='..'){cp.pop();cur=W.N[cur].children['..'];continue}
+  const n=W.N[cur];if(n.type!=='d')return {err:'Not a directory'};
+  if(cp.length===0&&s==='proc')return procLookup(parts.slice(i+1).filter(x=>x!=='.'),follow);
+  if(!(n.mode&0o111)||!can(n,1))return {err:'Permission denied'};
+  const ino=n.children[s];if(ino==null)return {err:'No such file or directory'};
+  const c=W.N[ino];const last=i===parts.length-1;
+  if(c.type==='l'&&(!last||follow)){if(depth>=40)return {err:'Too many levels of symbolic links'};const base='/'+cp.join('/');const t=c.target.startsWith('/')?c.target:(base==='/'?'':base)+'/'+c.target;const rest=parts.slice(i+1).join('/');return lookup(t+(rest?'/'+rest:''),follow,depth+1)}
+  cur=ino;cp.push(s)}
+ return {node:W.N[cur],path:'/'+cp.join('/'),ino:cur};
+}
+function can(n,bit){if(W.me.uid===0)return bit!==1||n.type==='d'||(n.mode&0o111);const m=n.mode;if(n.uid===W.me.uid)return !!((m>>6)&bit);if(W.me.groups.includes(n.gid))return !!((m>>3)&bit);return !!(m&bit)}
+function listNames(r){if(r.node.synthetic)return r.node.list.slice();return Object.keys(r.node.children).filter(k=>k!=='.'&&k!=='..')}
+function child(r,name){const pp=(r.path==='/'?'':r.path)+'/'+name;return Object.assign(lookup(pp,false),{name,full:pp})}
+function readNode(n,name){if(n.type==='d')return {err:name+': Is a directory'};if(!can(n,4))return {err:name+': Permission denied'};
+ if(n.type==='p')return {data:n.fifo||''};if(n.type==='c'||n.type==='b'){if(n.major===1&&n.minor===3)return {data:''};return {err:name+': Permission denied'}}
+ if(n.gz)return {data:'\x1f\x8b\x08\x08\u00b4\u00e1\u0003\u00e7report5\u0000\u00cbK\u00ae\u00c9\u00cb\u00d2\u0001\u00f8\u0014\u00e5\u00e2\u0002\u0000\u00a7\u00e9\u0005\u00f2(\u0000\u0000\u0000\n'};
+ if(n.exec&&!n.content)return {data:'\x7fELF\x02\x01\x01\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0003\u0000>\u0000\u0001\u0000\u0000\u0000\n'};
+ return {data:n.content}}
+function readPath(p,label){const r=lookup(p,true);if(r.err)return {err:(label||p)+': '+r.err};return readNode(r.node,label||p)}
+function writePath(p,text,append){const a=canon(absPath(p));const r=lookup(a,true);
+ if(r.node){const n=r.node;if(n.type==='d')return p+': Is a directory';if(n.synthetic)return p+': Permission denied';if(n.type==='c'&&n.major===1&&n.minor===3)return null;if(!can(n,2))return p+': Permission denied';n.content=append?n.content+text:text;n.mtime=n.ctime=tick();return null}
+ if(r.err&&r.err!=='No such file or directory')return p+': '+r.err;
+ const [d,b]=W.helpers.split(a);const pr=lookup(d,true);if(pr.err)return p+': No such file or directory';if(pr.node.synthetic||!can(pr.node,2))return p+': Permission denied';
+ const ino=W.helpers.node('f',{content:text,uid:W.me.uid,gid:W.me.gid,mode:0o666&~W.umask,mtime:tick()});pr.node.children[b]=ino;return null}
+function modeStr(n){const t={f:'-',d:'d',l:'l',p:'p',b:'b',c:'c'}[n.type];const m=n.mode;let s='';const r=['r','w','x'];for(let i=8;i>=0;i--)s+=(m>>i)&1?r[(8-i)%3]:'-';s=s.split('');
+ if(m&0o4000)s[2]=s[2]==='x'?'s':'S';if(m&0o2000)s[5]=s[5]==='x'?'s':'S';if(m&0o1000)s[8]=s[8]==='x'?'t':'T';return t+s.join('')}
+const sizeOf=n=>n.size!=null?n.size:n.type==='d'?4096:n.type==='l'?n.target.length:n.gz?62:new TextEncoder().encode(n.content||'').length;
+const hsize=b=>b<1024?String(b):b<1048576?(b/1024).toFixed(1).replace(/\.0$/,'')+'K':b<1073741824?(b/1048576).toFixed(1).replace(/\.0$/,'')+'M':(b/1073741824).toFixed(1).replace(/\.0$/,'')+'G';
+function parseFlags(args,withVal=''){const fl={},rest=[];let end=false;for(let i=0;i<args.length;i++){const a=args[i];if(!end&&a==='--'){end=true;continue}
+ if(!end&&a.startsWith('--')&&a.length>2){const [k,v]=a.slice(2).split('=');fl['--'+k]=v==null?true:v;continue}
+ if(!end&&a.startsWith('-')&&a.length>1&&!/^-\d/.test(a)){for(let j=1;j<a.length;j++){const c=a[j];if(withVal.includes(c)){fl[c]=a.slice(j+1)||args[++i];break}fl[c]=true}}else rest.push(a)}return [fl,rest]}
+
+// ---------- commands ----------
+const C={};
+C.help=(a,io)=>{io.out(`Доступні команди (як у справжньому Linux, з основними ключами):
+  файли:      ls cd pwd cat head tail wc file xxd stat find readlink realpath zcat base64 touch mkdir rm cp mv ln chmod
+  текст:      grep sort uniq cut tr echo printf tee
+  процеси:    ps pgrep pstree kill jobs env printenv export type which umask
+  користувачі: id groups whoami getfacl
+  I/O, мережа: lsof ss nc
+  пам'ять:    free ldd readelf dpkg
+  пристрої:   df lsblk findmnt mount dmesg
+  інше:       clear history date uname ctf-reset (повернути все до початку)
+Перенаправлення: >  >>  2>  2>&1  &>  <  /dev/null, конвеєри |, а також ;  &&  ||  $?  $VAR.
+Віртуальні каталоги: /proc/<pid>/{cmdline,environ,status,maps,cwd,fd}, /dev, /etc.
+Почни з: cat ~/TASKS.txt\n`);return 0};
+C.pwd=(a,io)=>{io.out(W.cwd+'\n');return 0};
+C.cd=(a,io)=>{const t=a[0]==null?home():a[0]==='-'?(W.oldpwd||W.cwd):a[0];const r=lookup(t,true);if(r.err){io.err(`bash: cd: ${a[0]}: ${r.err}\n`);return 1}if(r.node.type!=='d'){io.err(`bash: cd: ${a[0]}: Not a directory\n`);return 1}if(!can(r.node,1)){io.err(`bash: cd: ${a[0]}: Permission denied\n`);return 1}W.oldpwd=W.cwd;W.cwd=r.path;W.env.PWD=r.path;return 0};
+C.echo=(a,io)=>{let n=false,e=false;while(a[0]&&/^-[ne]+$/.test(a[0])){if(a[0].includes('n'))n=true;if(a[0].includes('e'))e=true;a=a.slice(1)}let s=a.join(' ');if(e)s=unesc(s);io.out(s+(n?'':'\n'));return 0};
+function unesc(s){return s.replace(/\\(n|t|0|\\|r)/g,(m,c)=>({n:'\n',t:'\t','0':'\0','\\':'\\',r:'\r'}[c]))}
+C.printf=(a,io)=>{if(!a.length)return 1;let f=unesc(a[0]);let i=1;f=f.replace(/%[sd]/g,()=>a[i++]??'');io.out(f);return 0};
+C.clear=(a,io)=>{io.clear=true;return 0};
+C.history=(a,io)=>{io.out(W.hist.map((h,i)=>`${String(i+1).padStart(5)}  ${h}`).join('\n')+'\n');return 0};
+C.date=(a,io)=>{const d=new Date(W.NOW);io.out(d.toUTCString().replace('GMT','EET')+'\n');return 0};
+C.uname=(a,io)=>{io.out(a.includes('-a')?'Linux os-lab 6.8.0-49-generic #49-Ubuntu SMP x86_64 GNU/Linux\n':'Linux\n');return 0};
+C.whoami=(a,io)=>{io.out(W.uname(W.me.uid)+'\n');return 0};
+C.id=(a,io)=>{let uid=W.me.uid,gid=W.me.gid,gr=W.me.groups;if(a[0]){const u=W.users.find(x=>x[1]===a[0]||String(x[0])===a[0]);if(!u){io.err(`id: '${a[0]}': no such user\n`);return 1}uid=u[0];gid=u[2];gr=[gid,...W.groups.filter(g=>g[2].includes(u[1])).map(g=>g[0])]}
+ if(a.includes('-u')){io.out(uid+'\n');return 0}if(a.includes('-G')){io.out(gr.join(' ')+'\n');return 0}
+ io.out(`uid=${uid}(${W.uname(uid)}) gid=${gid}(${W.gname(gid)}) groups=${[...new Set(gr)].map(g=>`${g}(${W.gname(g)})`).join(',')}\n`);return 0};
+C.groups=(a,io)=>{io.out(W.me.groups.map(W.gname).join(' ')+'\n');return 0};
+C.env=C.printenv=(a,io)=>{if(a[0]&&!a[0].startsWith('-')){if(W.env[a[0]]==null)return 1;io.out(W.env[a[0]]+'\n');return 0}io.out(Object.entries(W.env).map(([k,v])=>k+'='+v).join('\n')+'\n');return 0};
+C.export=(a,io)=>{for(const x of a){const i=x.indexOf('=');if(i>0){W.env[x.slice(0,i)]=x.slice(i+1);delete W.vars[x.slice(0,i)]}else if(W.vars[x]!=null){W.env[x]=W.vars[x];delete W.vars[x]}}return 0};
+C.umask=(a,io)=>{if(!a.length){io.out(W.umask.toString(8).padStart(4,'0')+'\n');return 0}if(a[0]==='-S'){const m=0o777&~W.umask;const f=(b)=>(b&4?'r':'')+(b&2?'w':'')+(b&1?'x':'');io.out(`u=${f(m>>6)},g=${f((m>>3)&7)},o=${f(m&7)}\n`);return 0}if(!/^[0-7]{1,4}$/.test(a[0])){io.err(`bash: umask: ${a[0]}: octal number out of range\n`);return 1}W.umask=parseInt(a[0],8);return 0};
+function pathFind(name,all){const res=[];for(const d of (W.env.PATH||'').split(':')){if(!d)continue;const r=lookup(d+'/'+name,true);if(r.node&&r.node.type==='f'&&(r.node.mode&0o111)){res.push(canon(d+'/'+name));if(!all)break}}return res}
+const BUILTIN=['cd','pwd','echo','printf','export','umask','type','kill','jobs','history','help','clear','exit','ctf-reset','unset'];
+C.type=(a,io)=>{const all=a.includes('-a');let code=0;for(const n of a.filter(x=>!x.startsWith('-'))){let found=false;if(BUILTIN.includes(n)){io.out(`${n} is a shell builtin\n`);found=true;if(!all)continue}const ps=pathFind(n,all);for(const p of ps){io.out(`${n} is ${p}\n`);found=true}if(!found){io.err(`bash: type: ${n}: not found\n`);code=1}}return code};
+C.which=(a,io)=>{const all=a.includes('-a');let code=0;for(const n of a.filter(x=>!x.startsWith('-'))){const ps=pathFind(n,all);if(!ps.length)code=1;ps.forEach(p=>io.out(p+'\n'))}return code};
+C.unset=(a)=>{for(const x of a){delete W.env[x];delete W.vars[x]}return 0};
+C.jobs=(a,io)=>0;
+C.exit=(a,io)=>{io.out('logout (у CTF термінал не закривається)\n');return 0};
+C['ctf-reset']=(a,io)=>{const keep={hist:W.hist};W=makeWorld();W.vars={};W.hist=keep.hist;io.out('Усе повернуто до початкового стану.\n');return 0};
+
+C.cat=(a,io)=>{const [fl,f]=parseFlags(a);let code=0;let o='';const files=f.length?f:['-'];
+ for(const x of files){let d;if(x==='-'){d={data:io.stdin||''}}else d=readPath(x);if(d.err){io.err('cat: '+d.err+'\n');code=1;continue}o+=d.data}
+ if(fl.n){o=o.split('\n').map((l,i,arr)=>i===arr.length-1&&l===''?'':String(i+1).padStart(6)+'\t'+l).join('\n')}
+ if(fl.A)o=o.replace(/\r/g,'^M').replace(/\n/g,'$\n');io.out(o);return code};
+function getInput(files,io,cmd){if(!files.length)return [{name:'',data:io.stdin||''}];const r=[];for(const f of files){if(f==='-'){r.push({name:'-',data:io.stdin||''});continue}const d=readPath(f);if(d.err){io.err(cmd+': '+d.err+'\n');r.push(null)}else r.push({name:f,data:d.data})}return r}
+const linesOf=s=>{if(!s)return [];const l=s.split('\n');if(l[l.length-1]==='')l.pop();return l};
+function headtail(isHead){return (a,io)=>{a=a.map(x=>/^-\d+$/.test(x)?'-n'+x.slice(1):x);const [fl,f]=parseFlags(a,'nc');let n=fl.n!=null?parseInt(fl.n,10):10;const from=String(fl.n||'').startsWith('+');
+ if(fl.f&&!isHead){}let code=0;const ins=getInput(f,io,isHead?'head':'tail');ins.forEach((x)=>{if(!x){code=1;return}if(ins.length>1)io.out(`==> ${x.name} <==\n`);let l=linesOf(x.data);
+  if(isHead)l=n<0?l.slice(0,n):l.slice(0,n);else l=from?l.slice(n-1):l.slice(Math.max(0,l.length-n));if(l.length)io.out(l.join('\n')+'\n')});return code}}
+C.head=headtail(true);C.tail=headtail(false);
+C.wc=(a,io)=>{const [fl,f]=parseFlags(a);let code=0;const ins=getInput(f,io,'wc');const def=!fl.l&&!fl.w&&!fl.c&&!fl.m;
+ for(const x of ins){if(!x){code=1;continue}const l=(x.data.match(/\n/g)||[]).length,w=(x.data.match(/\S+/g)||[]).length,c=new TextEncoder().encode(x.data).length;const parts=[];if(def||fl.l)parts.push(l);if(def||fl.w)parts.push(w);if(def||fl.c||fl.m)parts.push(c);
+  io.out((parts.length===1&&!x.name?String(parts[0]):parts.map(v=>String(v).padStart(def?7:1)).join(' '))+(x.name?' '+x.name:'')+'\n')}return code};
+function mkRe(p,fl){let src=p;if(fl.F)src=p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');else if(!fl.E){src=p.replace(/\\\|/g,'|').replace(/\\\(/g,'(').replace(/\\\)/g,')').replace(/\\\+/g,'+')}if(fl.w)src='\\b(?:'+src+')\\b';if(fl.x)src='^(?:'+src+')$';try{return new RegExp(src,fl.i?'i':'')}catch(e){return new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),fl.i?'i':'')}}
+C.grep=C.egrep=(a,io)=>{const [fl,rest]=parseFlags(a,'efAB');let pat=fl.e!=null?fl.e:rest.shift();if(pat==null){io.err('Usage: grep [OPTION]... PATTERNS [FILE]...\n');return 2}
+ const re=mkRe(pat,fl);const rec=fl.r||fl.R;let files=rest;let any=false,code=0;
+ const list=[];if(rec){if(!files.length)files=['.'];const walk=(p)=>{const r=lookup(p,true);if(r.err){io.err(`grep: ${p}: ${r.err}\n`);return}if(r.node.type==='d'){if(!can(r.node,4)){io.err(`grep: ${p}: Permission denied\n`);return}for(const n of listNames(r).sort())walk((p==='/'?'':p.replace(/\/$/,''))+'/'+n)}else list.push(p)};files.forEach(walk)}else list.push(...files);
+ const ins=list.length?list.map(f=>{const r=lookup(f,true);if(r.node&&r.node.type==='d'){io.err(`grep: ${f}: Is a directory\n`);return null}const d=readPath(f);if(d.err){io.err('grep: '+d.err+'\n');code=2;return null}return {name:f,data:d.data}}):[{name:'(standard input)',data:io.stdin||''}];
+ const showName=(list.length>1||rec)&&!fl.h;
+ for(const x of ins){if(!x)continue;const ls=linesOf(x.data);let cnt=0;const hit=[];ls.forEach((l,i)=>{const m=re.test(l);if(m!==!!fl.v){cnt++;hit.push([i,l])}});
+  if(cnt)any=true;if(fl.l){if(cnt)io.out(x.name+'\n');continue}if(fl.c){io.out((showName?x.name+':':'')+cnt+'\n');continue}if(fl.q)continue;
+  for(const [i,l] of hit){if(fl.o&&!fl.v){const g=new RegExp(re.source,re.flags+'g');for(const m of l.matchAll(g))io.out((showName?x.name+':':'')+m[0]+'\n');continue}io.out((showName?x.name+':':'')+(fl.n?(i+1)+':':'')+l+'\n')}}
+ return code===2&&!any?2:any?0:1};
+function keyOf(line,k,t){if(!k)return line;const [a,b]=String(k).split(',');const s=parseInt(a,10),e=b?parseInt(b,10):null;let f=t!=null?line.split(t):line.trim().split(/\s+/);const part=f.slice(s-1,e?e:undefined);return part.join(t!=null?t:' ')}
+C.sort=(a,io)=>{const [fl,f]=parseFlags(a,'kto');const ins=getInput(f,io,'sort');let l=[];for(const x of ins)if(x)l.push(...linesOf(x.data));
+ const t=fl.t===true?null:fl.t;const kk=fl.k;const num=fl.n||fl.g||(kk&&/n/.test(String(kk)));const k=kk?String(kk).replace(/[a-z]/g,''):null;const rev=fl.r||(kk&&/r/.test(String(kk)));
+ const nv=s=>{const m=String(s).trim().match(/^-?\d+(\.\d+)?/);return m?parseFloat(m[0]):0};
+ l.sort((x,y)=>{const a1=keyOf(x,k,t),b1=keyOf(y,k,t);let c=num?nv(a1)-nv(b1):(a1<b1?-1:a1>b1?1:0);if(c===0)c=x<y?-1:x>y?1:0;return rev?-c:c});
+ if(fl.u)l=l.filter((v,i)=>i===0||keyOf(v,k,t)!==keyOf(l[i-1],k,t));const out=l.length?l.join('\n')+'\n':'';if(fl.o&&fl.o!==true){const e=writePath(fl.o,out,false);if(e){io.err('sort: '+e+'\n');return 2}return 0}io.out(out);return 0};
+C.uniq=(a,io)=>{const [fl,f]=parseFlags(a);const ins=getInput(f.slice(0,1),io,'uniq');const l=ins[0]?linesOf(ins[0].data):[];const g=[];for(const x of l){if(g.length&&g[g.length-1][0]===x)g[g.length-1][1]++;else g.push([x,1])}
+ let r=g;if(fl.d)r=g.filter(x=>x[1]>1);if(fl.u)r=g.filter(x=>x[1]===1);if(r.length)io.out(r.map(([x,c])=>fl.c?String(c).padStart(7)+' '+x:x).join('\n')+'\n');return 0};
+function rangeList(s){const r=[];for(const p of String(s).split(',')){if(p.includes('-')){const [a,b]=p.split('-');r.push([a?+a:1,b?+b:Infinity])}else r.push([+p,+p])}return i=>r.some(([a,b])=>i>=a&&i<=b)}
+C.cut=(a,io)=>{const [fl,f]=parseFlags(a,'dfc');const ins=getInput(f,io,'cut');const o=[];for(const x of ins){if(!x)continue;for(const l of linesOf(x.data)){if(fl.f){const d=fl.d&&fl.d!==true?fl.d:'\t';const p=l.split(d);if(p.length===1){o.push(l);continue}const ok=rangeList(fl.f);o.push(p.filter((_,i)=>ok(i+1)).join(d))}else if(fl.c){const ok=rangeList(fl.c);o.push([...l].filter((_,i)=>ok(i+1)).join(''))}else{io.err('cut: you must specify a list of bytes, characters, or fields\n');return 1}}}if(o.length)io.out(o.join('\n')+'\n');return 0};
+function trSet(s){s=unesc(s);const out=[];const cl={'[:upper:]':'ABCDEFGHIJKLMNOPQRSTUVWXYZ','[:lower:]':'abcdefghijklmnopqrstuvwxyz','[:digit:]':'0123456789','[:space:]':' \t\n'};for(const k in cl)s=s.split(k).join(cl[k]);for(let i=0;i<s.length;i++){if(s[i+1]==='-'&&s[i+2]!=null){for(let c=s.charCodeAt(i);c<=s.charCodeAt(i+2);c++)out.push(String.fromCharCode(c));i+=2}else out.push(s[i])}return out}
+C.tr=(a,io)=>{const [fl,f]=parseFlags(a);const s=io.stdin||'';const A=trSet(f[0]||'');if(fl.d){io.out([...s].filter(c=>!A.includes(c)).join(''));return 0}const B=trSet(f[1]||'');if(fl.s&&!f[1]){io.out(s.replace(new RegExp('(['+A.join('').replace(/[\]\\^-]/g,'\\$&')+'])\\1+','g'),'$1'));return 0}io.out([...s].map(c=>{const i=A.indexOf(c);return i<0?c:(B[Math.min(i,B.length-1)]??c)}).join(''));return 0};
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));const b64d=s=>{try{return decodeURIComponent(escape(atob(s.replace(/\s+/g,''))))}catch(e){return null}};
+C.base64=(a,io)=>{const [fl,f]=parseFlags(a);const ins=getInput(f,io,'base64');const x=ins[0];if(!x)return 1;if(fl.d||fl['--decode']){const r=b64d(x.data);if(r==null){io.err('base64: invalid input\n');return 1}io.out(r);return 0}io.out(b64e(x.data).replace(/(.{76})/g,'$1\n')+'\n');return 0};
+function fileType(n){if(n.type==='d')return 'directory';if(n.type==='l')return 'symbolic link to '+n.target;if(n.type==='p')return 'fifo (named pipe)';if(n.type==='b')return `block special (${n.major}/${n.minor})`;if(n.type==='c')return `character special (${n.major}/${n.minor})`;if(n.ftype)return n.ftype;if(n.synthetic)return 'empty';const c=n.content||'';if(!c)return 'empty';return /[^\x00-\x7f]/.test(c)?'Unicode text, UTF-8 text':'ASCII text'}
+C.file=(a,io)=>{const [fl,f]=parseFlags(a);if(!f.length){io.err('Usage: file [-bL] FILE...\n');return 1}const w=Math.max(...f.map(x=>x.length))+1;for(const x of f){const r=lookup(x,!!fl.L);if(r.err){io.out(`${(x+':').padEnd(w)} cannot open \`${x}' (${r.err})\n`);continue}io.out(fl.b?fileType(r.node)+'\n':`${(x+':').padEnd(w)} ${fileType(r.node)}\n`)}return 0};
+C.xxd=(a,io)=>{const [fl,f]=parseFlags(a,'ls');const ins=getInput(f,io,'xxd');const x=ins[0];if(!x)return 1;let bytes;const r=f[0]?lookup(f[0],true):null;if(r&&r.node&&r.node.gz)bytes=[0x1f,0x8b,0x08,0x08,0xb4,0xe1,0x03,0xe7,0x00,0x03,0x72,0x65,0x70,0x6f,0x72,0x74,0x35,0x00,0xcb,0x4b,0xae,0xc9,0xcb,0xd2,0x01,0xf8,0x14,0xe5,0xe2,0x02,0x00,0xa7];else if(r&&r.node&&r.node.exec&&!r.node.content)bytes=[0x7f,0x45,0x4c,0x46,2,1,1,0,0,0,0,0,0,0,0,0,3,0,0x3e,0,1,0,0,0];else bytes=[...new TextEncoder().encode(x.data)];
+ const len=fl.l?parseInt(fl.l,10):bytes.length;bytes=bytes.slice(fl.s?parseInt(fl.s,10):0).slice(0,len);let o='';for(let i=0;i<bytes.length;i+=16){const ch=bytes.slice(i,i+16);let hex='';for(let j=0;j<16;j+=2)hex+=(ch[j]!=null?ch[j].toString(16).padStart(2,'0'):'  ')+(ch[j+1]!=null?ch[j+1].toString(16).padStart(2,'0'):'  ')+' ';o+=i.toString(16).padStart(8,'0')+': '+hex+' '+ch.map(b=>b>=32&&b<127?String.fromCharCode(b):'.').join('')+'\n'}io.out(o);return 0};
+C.stat=(a,io)=>{const [fl,f]=parseFlags(a);let code=0;for(const x of f){const r=lookup(x,!!fl.L);if(r.err){io.err(`stat: cannot statx '${x}': ${r.err}\n`);code=1;continue}const n=r.node;const tn={f:n.content===''&&!n.gz&&!n.exec?'regular empty file':'regular file',d:'directory',l:'symbolic link',p:'fifo',b:'block special file',c:'character special file'}[n.type];
+ io.out(`  File: ${x}${n.type==='l'?' -> '+n.target:''}\n  Size: ${String(sizeOf(n)).padEnd(10)}\tBlocks: ${String(Math.ceil(sizeOf(n)/4096)*8).padEnd(10)} IO Block: 4096   ${tn}\nDevice: 259,2\tInode: ${String(n.ino).padEnd(11)} Links: ${n.nlink}\nAccess: (${(n.mode&0o7777).toString(8).padStart(4,'0')}/${modeStr(n)})  Uid: (${String(n.uid).padStart(5)}/${W.uname(n.uid).padStart(8)})   Gid: (${String(n.gid).padStart(5)}/${W.gname(n.gid).padStart(8)})\nAccess: ${fmtFull(n.mtime)}\nModify: ${fmtFull(n.mtime)}\nChange: ${fmtFull(n.ctime)}\n Birth: ${fmtFull(Math.min(n.mtime,n.ctime))}\n`)}return code};
+C.readlink=(a,io)=>{const [fl,f]=parseFlags(a);let code=0;for(const x of f){if(fl.f||fl.e||fl.m){const r=lookup(x,true);if(r.err&&!fl.m){code=1;continue}io.out((r.path||canon(absPath(x)))+'\n');continue}const r=lookup(x,false);if(r.err||r.node.type!=='l'){code=1;continue}io.out(r.node.target+'\n')}return code};
+C.realpath=(a,io)=>C.readlink(['-f',...a],io);
+C.zcat=(a,io)=>{let code=0;for(const x of a.filter(v=>!v.startsWith('-'))){const r=lookup(x,true);if(r.err){io.err(`gzip: ${x}: ${r.err}\n`);code=1;continue}if(!can(r.node,4)){io.err(`gzip: ${x}: Permission denied\n`);code=1;continue}if(!r.node.gz){io.err(`gzip: ${x}: not in gzip format\n`);code=1;continue}io.out(r.node.gz)}return code};
+C.gunzip=(a,io)=>{if(!a.includes('-c')){io.err('gunzip: у CTF використовуй gunzip -c або zcat (файли не змінюються)\n');return 1}return C.zcat(a,io)};
+C.getfacl=(a,io)=>{let code=0;for(const x of a.filter(v=>!v.startsWith('-'))){const r=lookup(x,true);if(r.err){io.err(`getfacl: ${x}: ${r.err}\n`);code=1;continue}const n=r.node;const m=n.mode;const f=b=>(b&4?'r':'-')+(b&2?'w':'-')+(b&1?'x':'-');
+ let o=`# file: ${x.replace(/^\//,'')}\n# owner: ${W.uname(n.uid)}\n# group: ${W.gname(n.gid)}\nuser::${f(m>>6)}\n`;for(const [t,nm,p] of (n.acl||[]).filter(e=>e[0]==='user'))o+=`user:${nm}:${p}\n`;o+=`group::${f((m>>3)&7)}\n`;for(const [t,nm,p] of (n.acl||[]).filter(e=>e[0]==='group'))o+=`group:${nm}:${p}\n`;if(n.acl)o+='mask::rwx\n';o+=`other::${f(m&7)}\n\n`;io.out(o)}return code};
+// ls
+function lsLine(n,name,o,w){const sz=(n.type==='b'||n.type==='c')?`${n.major}, ${n.minor}`:(o.h?hsize(sizeOf(n)):String(sizeOf(n)));return [o.i?String(n.ino):null,modeStr(n)+(n.acl?'+':''),String(n.nlink),W.uname(n.uid),W.gname(n.gid),sz,fmtDate(o.c?n.ctime:n.mtime),name+(n.type==='l'?' -> '+n.target:'')]}
+function fmtTable(rows,right){const w=[];rows.forEach(r=>r.forEach((c,i)=>{if(c!=null)w[i]=Math.max(w[i]||0,c.length)}));return rows.map(r=>r.map((c,i)=>c==null?null:(i===r.length-1?c:(right.includes(i)?c.padStart(w[i]):c.padEnd(w[i])))).filter(c=>c!=null).join(' ')).join('\n')}
+C.ls=(a,io)=>{const [fl,f]=parseFlags(a);const long=fl.l||fl.n||fl.g;const o={i:fl.i,c:fl.c,h:fl.h};const targets=f.length?f:['.'];let code=0;const files=[],dirs=[];
+ for(const t of targets){const r=lookup(t,!(long||fl.d)||t.endsWith('/'));if(r.err){io.err(`ls: cannot access '${t}': ${r.err}\n`);code=2;continue}if(r.node.type==='d'&&!fl.d)dirs.push([t,r]);else files.push([t,r.node])}
+ const sortE=es=>{es.sort((x,y)=>{const k=s=>s.replace(/^\.+/,'').toLowerCase();return k(x[0])<k(y[0])?-1:k(x[0])>k(y[0])?1:0});if(fl.t)es.sort((x,y)=>(o.c?y[1].ctime-x[1].ctime:y[1].mtime-x[1].mtime));if(fl.S)es.sort((x,y)=>sizeOf(y[1])-sizeOf(x[1]));if(fl.r)es.reverse();return es};
+ const render=(es)=>{if(!es.length)return '';if(long){const rows=es.map(([nm,n])=>lsLine(n,nm,o));return fmtTable(rows.map(r=>r),[0,2,5])+'\n'}const names=es.map(([nm,n])=>(o.i?n.ino+' ':'')+nm);return io.tty?names.join('  ')+'\n':names.join('\n')+'\n'};
+ let out=render(sortE(files));
+ dirs.forEach(([t,r],k)=>{if(!can(r.node,4)){io.err(`ls: cannot open directory '${t}': Permission denied\n`);code=2;return}let names=listNames(r);if(!fl.a&&!fl.A)names=names.filter(x=>!x.startsWith('.'));const es=names.map(nm=>{const c=child(r,nm);return [nm,c.node||{type:'f',mode:0,uid:0,gid:0,nlink:1,ino:0,mtime:W.NOW,ctime:W.NOW,content:''}]});if(fl.a){es.push(['.',r.node]);es.push(['..',r.node])}
+  if(targets.length>1||files.length)out+=(out?'\n':'')+t+':\n';if(long)out+=`total ${es.length*4}\n`;out+=render(sortE(es))});
+ io.out(out);return code};
+// find
+function globRe(p,i){return new RegExp('^'+p.replace(/[.+^${}()|\\]/g,'\\$&').replace(/\*/g,'.*').replace(/\?/g,'.')+'$',i?'i':'')}
+C.find=(a,io)=>{const starts=[];let i=0;while(i<a.length&&!a[i].startsWith('-')&&a[i]!=='!'&&a[i]!=='('){starts.push(a[i]);i++}if(!starts.length)starts.push('.');
+ const groups=[[]];let neg=false,maxd=Infinity,print0=false;
+ while(i<a.length){const t=a[i++];if(t==='!'||t==='-not'){neg=true;continue}if(t==='-o'||t==='-or'){groups.push([]);continue}if(t==='-a'||t==='-and'||t==='('||t===')')continue;
+  if(t==='-maxdepth'){maxd=+a[i++];continue}if(t==='-print'){continue}if(t==='-print0'){print0=true;continue}if(t==='-xdev'||t==='-L')continue;
+  const v=['-name','-iname','-type','-inum','-samefile','-perm','-user','-group','-size','-mmin','-mtime','-newer','-path','-links','-cmin','-ctime'].includes(t)?a[i++]:null;
+  if(v==null&&!['-empty','-executable','-readable'].includes(t)){io.err(`find: unknown predicate '${t}'\n`);return 1}
+  let pred;const cmpN=(val,x)=>{const s=String(val);if(s[0]==='+')return x>+s.slice(1);if(s[0]==='-')return x<+s.slice(1);return x===+s};
+  switch(t){case '-name':{const re=globRe(v);pred=(n,nm)=>re.test(nm);break}case '-iname':{const re=globRe(v,true);pred=(n,nm)=>re.test(nm);break}
+   case '-type':pred=n=>n.type===v||(v==='f'&&n.type==='f');break;case '-inum':pred=n=>n.ino===+v;break;
+   case '-samefile':{const r=lookup(v,true);if(r.err){io.err(`find: '${v}': ${r.err}\n`);return 1}const ino=r.node.ino;pred=n=>n.ino===ino;break}
+   case '-perm':{let mode,kind='=';let s=v;if(s[0]==='-'||s[0]==='/'){kind=s[0];s=s.slice(1)}if(/^[0-7]+$/.test(s))mode=parseInt(s,8);else{mode=0;for(const part of s.split(',')){const m=part.match(/^([ugoa]*)[=+]([rwxst]*)$/);if(!m)continue;const who=m[1]||'a';const bits=m[2];for(const w of who==='a'?'ugo':who){const sh={u:6,g:3,o:0}[w];for(const b of bits){if(b==='r')mode|=4<<sh;if(b==='w')mode|=2<<sh;if(b==='x')mode|=1<<sh;if(b==='s')mode|=w==='u'?0o4000:0o2000;if(b==='t')mode|=0o1000}}}}
+    pred=n=>{const m=n.mode&0o7777;return kind==='-'?(m&mode)===mode:kind==='/'?(mode===0||(m&mode)!==0):m===mode};break}
+   case '-user':pred=n=>W.uname(n.uid)===v||String(n.uid)===v;break;case '-group':pred=n=>W.gname(n.gid)===v||String(n.gid)===v;break;
+   case '-size':{const m=String(v).match(/^([+-]?)(\d+)([ckMG]?)$/);const mul={c:1,k:1024,M:1048576,G:1073741824,'':512}[m?m[3]:''];pred=n=>{if(n.type==='d')return false;const sz=Math.ceil(sizeOf(n)/mul);return cmpN(m[1]+m[2],sz)};break}
+   case '-mmin':pred=n=>cmpN(v,Math.ceil((W.NOW-n.mtime)/60000));break;case '-cmin':pred=n=>cmpN(v,Math.ceil((W.NOW-n.ctime)/60000));break;
+   case '-mtime':pred=n=>cmpN(v,Math.floor((W.NOW-n.mtime)/86400000));break;case '-ctime':pred=n=>cmpN(v,Math.floor((W.NOW-n.ctime)/86400000));break;
+   case '-newer':{const r=lookup(v,true);if(r.err){io.err(`find: '${v}': ${r.err}\n`);return 1}const t0=r.node.mtime;pred=n=>n.mtime>t0;break}
+   case '-links':pred=n=>cmpN(v,n.nlink);break;case '-path':{const re=globRe(v);pred=(n,nm,p)=>re.test(p);break}
+   case '-empty':pred=n=>n.type==='d'?Object.keys(n.children||{}).length<=2&&!n.synthetic:(n.type==='f'&&!n.content&&!n.gz&&!n.exec);break;
+   case '-executable':pred=n=>can(n,1);break;case '-readable':pred=n=>can(n,4);break}
+  const ng=neg;groups[groups.length-1].push((n,nm,p)=>ng?!pred(n,nm,p):pred(n,nm,p));neg=false}
+ const match=(n,nm,p)=>groups.some(g=>g.every(fn=>fn(n,nm,p)));const out=[];let code=0;
+ const walk=(p,r,depth,nm)=>{if(match(r.node,nm,p))out.push(p);if(r.node.type!=='d'||depth>=maxd)return;if(p==='/proc'||p.startsWith('/proc/'))return;if(!can(r.node,4)||!can(r.node,1)){io.err(`find: '${p}': Permission denied\n`);code=1;return}for(const c of listNames(r).sort()){const cp=(p==='/'?'':p)+'/'+c;const cr=child(r,c);if(!cr.node)continue;if(cp==='/proc')continue;walk(cp,cr,depth+1,c)}};
+ for(const s of starts){const r=lookup(s,true);if(r.err){io.err(`find: '${s}': ${r.err}\n`);code=1;continue}walk(s.length>1?s.replace(/\/$/,''):s,r,0,s.split('/').filter(Boolean).pop()||s)}
+ if(out.length)io.out(print0?out.join('\0')+'\0':out.join('\n')+'\n');return code};
+// file ops
+C.touch=(a,io)=>{let code=0;for(const x of a.filter(v=>!v.startsWith('-'))){const r=lookup(x,true);if(r.node){if(!can(r.node,2)){io.err(`touch: cannot touch '${x}': Permission denied\n`);code=1}else r.node.mtime=r.node.ctime=tick();continue}const e=writePath(x,'',false);if(e){io.err('touch: cannot touch '+e+'\n');code=1}}return code};
+C.mkdir=(a,io)=>{let code=0;for(const x of a.filter(v=>!v.startsWith('-'))){const ab=canon(absPath(x));const [d,b]=W.helpers.split(ab);const pr=lookup(d,true);if(pr.err||pr.node.synthetic||!can(pr.node,2)){io.err(`mkdir: cannot create directory '${x}': ${pr.err||'Permission denied'}\n`);code=1;continue}if(pr.node.children[b]!=null){if(!a.includes('-p')){io.err(`mkdir: cannot create directory '${x}': File exists\n`);code=1}continue}const ino=W.helpers.node('d',{uid:W.me.uid,gid:W.me.gid,mode:0o777&~W.umask,mtime:tick()});W.N[ino].children['.']=ino;W.N[ino].children['..']=pr.ino;pr.node.children[b]=ino}return code};
+C.rm=(a,io)=>{const [fl,f]=parseFlags(a);let code=0;for(const x of f){const ab=canon(absPath(x));const [d,b]=W.helpers.split(ab);const pr=lookup(d,true);const r=lookup(ab,false);if(r.err){if(!fl.f){io.err(`rm: cannot remove '${x}': ${r.err}\n`);code=1}continue}if(r.node.type==='d'&&!fl.r&&!fl.R){io.err(`rm: cannot remove '${x}': Is a directory\n`);code=1;continue}
+ if(pr.node.synthetic||!can(pr.node,2)||((pr.node.mode&0o1000)&&r.node.uid!==W.me.uid&&pr.node.uid!==W.me.uid)){io.err(`rm: cannot remove '${x}': Permission denied\n`);code=1;continue}delete pr.node.children[b];r.node.nlink--;r.node.ctime=tick()}return code};
+C.cp=(a,io)=>{const f=a.filter(v=>!v.startsWith('-'));if(f.length<2){io.err('cp: missing destination file operand\n');return 1}const dst=f.pop();let code=0;for(const s of f){const d=readPath(s);if(d.err){io.err('cp: cannot open '+d.err+'\n');code=1;continue}let t=dst;const r=lookup(dst,true);if(r.node&&r.node.type==='d')t=dst.replace(/\/$/,'')+'/'+s.split('/').pop();const e=writePath(t,d.data,false);if(e){io.err('cp: cannot create regular file '+e+'\n');code=1}}return code};
+C.mv=(a,io)=>{const f=a.filter(v=>!v.startsWith('-'));if(f.length!==2){io.err('cp: у CTF mv приймає два аргументи\n');return 1}const [s,dst]=f;const as=canon(absPath(s));const [sd,sb]=W.helpers.split(as);const sp=lookup(sd,true);const sr=lookup(as,false);if(sr.err){io.err(`mv: cannot stat '${s}': ${sr.err}\n`);return 1}
+ let ad=canon(absPath(dst));const dr=lookup(ad,true);if(dr.node&&dr.node.type==='d')ad=(ad==='/'?'':ad)+'/'+sb;const [dd,db]=W.helpers.split(ad);const dp=lookup(dd,true);if(dp.err||dp.node.synthetic||!can(dp.node,2)||sp.node.synthetic||!can(sp.node,2)){io.err(`mv: cannot move '${s}': Permission denied\n`);return 1}const ino=sp.node.children[sb];delete sp.node.children[sb];dp.node.children[db]=ino;W.N[ino].ctime=tick();return 0};
+C.ln=(a,io)=>{const [fl,f]=parseFlags(a);if(f.length!==2){io.err('ln: потрібно два аргументи: ціль і нове ім’я\n');return 1}const [t,l]=f;const al=canon(absPath(l));const [d,b]=W.helpers.split(al);const pr=lookup(d,true);if(pr.err||pr.node.synthetic||!can(pr.node,2)){io.err(`ln: failed to create link '${l}': Permission denied\n`);return 1}if(pr.node.children[b]!=null){io.err(`ln: failed to create link '${l}': File exists\n`);return 1}
+ if(fl.s){const ino=W.helpers.node('l',{target:t,mode:0o777,uid:W.me.uid,gid:W.me.gid,mtime:tick()});pr.node.children[b]=ino;return 0}const r=lookup(t,true);if(r.err){io.err(`ln: failed to access '${t}': ${r.err}\n`);return 1}if(r.node.type==='d'){io.err(`ln: ${t}: hard link not allowed for directory\n`);return 1}if(r.node.synthetic){io.err(`ln: failed to create hard link '${l}': Invalid cross-device link\n`);return 1}pr.node.children[b]=r.node.ino;r.node.nlink++;r.node.ctime=tick();return 0};
+C.chmod=(a,io)=>{const f=a.filter(v=>!/^-[Rv]+$/.test(v));const spec=f.shift();let code=0;for(const x of f){const r=lookup(x,true);if(r.err){io.err(`chmod: cannot access '${x}': ${r.err}\n`);code=1;continue}const n=r.node;if(n.uid!==W.me.uid&&W.me.uid!==0||n.synthetic){io.err(`chmod: changing permissions of '${x}': Operation not permitted\n`);code=1;continue}
+ if(/^[0-7]{1,4}$/.test(spec))n.mode=parseInt(spec,8);else for(const part of spec.split(',')){const m=part.match(/^([ugoa]*)([-+=])([rwxst]*)$/);if(!m){io.err(`chmod: invalid mode: '${spec}'\n`);return 1}const who=m[1]||'a';let bits=0;for(const w of who==='a'?'ugo':who){const sh={u:6,g:3,o:0}[w];for(const b of m[3]){if(b==='r')bits|=4<<sh;if(b==='w')bits|=2<<sh;if(b==='x')bits|=1<<sh;if(b==='s')bits|=w==='u'?0o4000:0o2000;if(b==='t')bits|=0o1000}}
+  if(m[2]==='+')n.mode|=bits;else if(m[2]==='-')n.mode&=~bits;else{let mask=0;for(const w of who==='a'?'ugo':who)mask|=7<<{u:6,g:3,o:0}[w];n.mode=(n.mode&~mask)|bits}}n.ctime=tick()}return code};
+C.tee=(a,io)=>{const [fl,f]=parseFlags(a);for(const x of f){const e=writePath(x,io.stdin||'',!!fl.a);if(e){io.err('tee: '+e+'\n');return 1}}io.out(io.stdin||'');return 0};
+// processes
+function procCols(p,c){const own=W.users.find(u=>u[1]===p.user);const memp=(p.rss/16166344*100).toFixed(1);switch(c){case 'pid':return p.pid;case 'ppid':return p.ppid;case 'user':case 'euser':case 'ruser':case 'uname':return p.user;case 'uid':return own?own[0]:0;case 'stat':case 's':return p.stat;case 'comm':case 'ucomm':return p.comm;case 'args':case 'cmd':case 'command':return p.args;case 'vsz':return p.vsz;case 'rss':case 'rsz':return p.rss;case 'ni':case 'nice':return p.ni;case '%mem':case 'pmem':return memp;case '%cpu':case 'pcpu':return '0.0';case 'tty':case 'tt':return p.tty;case 'time':return p.time;case 'start':case 'stime':return p.start;case 'nlwp':return 1;default:return '-'}}
+const COLH={pid:'PID',ppid:'PPID',user:'USER',euser:'EUSER',ruser:'RUSER',uname:'USER',uid:'UID',stat:'STAT',s:'S',comm:'COMMAND',ucomm:'COMMAND',args:'COMMAND',cmd:'CMD',command:'COMMAND',vsz:'VSZ',rss:'RSS',rsz:'RSZ',ni:'NI',nice:'NI','%mem':'%MEM',pmem:'%MEM','%cpu':'%CPU',pcpu:'%CPU',tty:'TT',tt:'TT',time:'TIME',start:'START',stime:'STIME',nlwp:'NLWP'};
+C.ps=(a,io)=>{let all=false,cols=null,pids=null,names=null,style='default',sortk=null,noHead=false,forest=false;const args=a.slice();
+ for(let i=0;i<args.length;i++){const x=args[i];if(x==='aux'||x==='-aux'||x==='axu'){all=true;style='aux';continue}if(x==='ax'){all=true;continue}if(x==='-e'||x==='-A'){all=true;continue}if(x==='-ef'||x==='-fe'){all=true;style='ef';continue}if(x==='-f'){style='ef';continue}
+  if(x==='-eo'||x==='-Ao'){all=true;cols=args[++i];continue}if(x==='-o'||x==='o'){cols=args[++i];continue}if(x.startsWith('-o')&&x.length>2){cols=x.slice(2);continue}if(x==='-p'||x==='p'||x==='--pid'){pids=args[++i].split(',').map(Number);continue}if(x==='-C'){names=args[++i].split(',');continue}
+  if(x.startsWith('--sort')){sortk=x.includes('=')?x.split('=')[1]:args[++i];continue}if(x==='--no-headers'||x==='h'){noHead=true;continue}if(x==='--forest'){forest=true;continue}if(x==='-u'||x==='-U'){const u=args[++i];names=null;all=true;pids=W.procs.filter(p=>p.user===u).map(p=>p.pid);continue}}
+ let ps=W.procs.slice();if(pids)ps=ps.filter(p=>pids.includes(p.pid));else if(names)ps=ps.filter(p=>names.includes(p.comm));else if(!all)ps=ps.filter(p=>p.tty==='pts/0');
+ if(sortk){for(const k of sortk.split(',').reverse()){const desc=k.startsWith('-');const c=k.replace(/^[+-]/,'');ps.sort((x,y)=>{const a1=procCols(x,c),b1=procCols(y,c);const r=typeof a1==='number'?a1-b1:String(a1).localeCompare(String(b1));return desc?-r:r})}}
+ let cl;if(cols)cl=cols.split(/[ ,]+/).filter(Boolean).map(c=>c.toLowerCase());else if(style==='aux')cl=['user','pid','%cpu','%mem','vsz','rss','tty','stat','start','time','args'];else if(style==='ef')cl=['uid_name','pid','ppid','c','stime','tty','time','args'];else cl=['pid','tty','time','comm'];
+ const head=cl.map(c=>c==='uid_name'?'UID':c==='c'?'C':(COLH[c]||c.toUpperCase()));const rows=ps.map(p=>cl.map(c=>c==='uid_name'?p.user:c==='c'?'0':String(procCols(p,c))));if(!noHead)rows.unshift(head);
+ const w=head.map((_,i)=>Math.max(...rows.map(r=>r[i].length)));const lastText=['args','cmd','command','comm'].includes(cl[cl.length-1]);
+ io.out(rows.map(r=>r.map((v,i)=>i===r.length-1&&lastText?v:(/^[\d.]+$/.test(v)||/^(PID|PPID|VSZ|RSS|%MEM|%CPU|NI|UID)$/.test(v)?v.padStart(w[i]):v.padEnd(w[i]))).join(' ')).join('\n')+'\n');return 0};
+C.pgrep=(a,io)=>{const [fl,f]=parseFlags(a,'u');const pat=f[0];if(!pat){io.err('pgrep: no matching criteria specified\n');return 2}const re=new RegExp(pat);const ps=W.procs.filter(p=>re.test(fl.f?p.args:p.comm)&&p.pid!==2311);if(!ps.length)return 1;io.out(ps.map(p=>fl.a?`${p.pid} ${p.args}`:fl.l?`${p.pid} ${p.comm}`:String(p.pid)).join('\n')+'\n');return 0};
+C.pstree=(a,io)=>{const sp=a.includes('-p');const kids=pid=>W.procs.filter(p=>p.ppid===pid&&p.pid!==pid);const lines=[];const rec=(p,pre,last,root)=>{lines.push(root?(p.comm+(sp?`(${p.pid})`:'')):pre+(last?'└─':'├─')+p.comm+(sp?`(${p.pid})`:''));const k=kids(p.pid);k.forEach((c,i)=>rec(c,root?' ':pre+(last?'  ':'│ '),i===k.length-1,false))};rec(proc(1),'',true,true);io.out(lines.join('\n')+'\n');return 0};
+C.kill=(a,io)=>{if(a[0]==='-l'){io.out(Object.entries(SIG).map(([k,v])=>`${v}) SIG${k}`).join('  ')+'\n');return 0}let sig=15;const rest=[];for(let i=0;i<a.length;i++){const x=a[i];if(x==='-s'){sig=SIG[a[++i].replace(/^SIG/,'')]||+a[i];continue}if(/^-\w+$/.test(x)){const v=x.slice(1);sig=/^\d+$/.test(v)?+v:SIG[v.replace(/^SIG/,'')];if(!sig){io.err(`bash: kill: ${v}: invalid signal specification\n`);return 1}continue}rest.push(x)}
+ let code=0;for(const x of rest){const pid=+x;const p=proc(pid);if(!p){io.err(`bash: kill: (${x}) - No such process\n`);code=1;continue}if(p.user!=='student'){io.err(`bash: kill: (${x}) - Operation not permitted\n`);code=1;continue}if(sig===0)continue;if(p.stat==='Z')continue;
+  if(pid===2311){io.out('(у CTF свою оболонку вбити не можна)\n');continue}
+  if(sig===19||sig===20){p.stat='T';continue}if(sig===18){p.stat='S';continue}if(sig===17||sig===1||sig===10||sig===12){if(pid===6001&&sig===1)W.hupd=true;continue}
+  if(pid===6001){if(sig===9){writeSys('/tmp/saver.out','saver: отримано SIGKILL, процес знищено миттєво, дані не збережено.\n');W.saver='killed'}else{writeSys('/tmp/saver.out','saver: отримано SIG'+(SIGN[sig]||sig)+', зберігаю стан...\n'+W.helpers.tk(REAL.p5)+'\n');W.saver='saved'}}
+  W.procs=W.procs.filter(q=>q.pid!==pid);for(const q of W.procs)if(q.ppid===pid){q.ppid=1;}W.procs=W.procs.filter(q=>!(q.ppid===1&&q.stat==='Z'))}
+ return code};
+function writeSys(p,t){const [d,b]=W.helpers.split(p);const pr=lookup(d,true);const ex=pr.node.children[b];if(ex!=null){W.N[ex].content=t;W.N[ex].mtime=W.N[ex].ctime=tick()}else{const ino=W.helpers.node('f',{content:t,uid:1000,gid:1000,mode:0o644,mtime:tick()});pr.node.children[b]=ino}}
+C.lsof=(a,io)=>{const rows=[['COMMAND','PID','USER','FD','TYPE','SIZE/OFF','NLINK','NAME']];let ps=W.procs.filter(p=>p.user==='student');let filt=null;
+ if(a.includes('-p')){const pid=+a[a.indexOf('-p')+1];ps=ps.filter(p=>p.pid===pid)}const l1=a.includes('+L1');const path=a.find(x=>x.startsWith('/')||x.startsWith('.')||x.startsWith('~'));const ap=path?canon(absPath(path)):null;
+ for(const p of ps){rows.push(...[['cwd',{path:p.cwd},'DIR']].concat(Object.entries(p.fds||{}).map(([fd,f])=>[fd+(+fd===0?'r':+fd<3?'u':'w'),f,'REG'])).map(([fd,f,ty])=>{const nl=f.deleted?0:1;const n=f.ino?W.N[f.ino]:null;if(l1&&nl!==0)return null;if(ap&&!(f.path===ap||f.path.startsWith(ap+'/')))return null;return [p.comm,String(p.pid),p.user,fd,f.path.startsWith('/dev/')?'CHR':ty,n?String(sizeOf(n)):'4096',String(nl),f.path+(f.deleted?' (deleted)':'')]}).filter(Boolean))}
+ if(rows.length===1)return 1;const w=rows[0].map((_,i)=>Math.max(...rows.map(r=>r[i].length)));io.out(rows.map(r=>r.map((v,i)=>i===r.length-1?v:v.padEnd(w[i])).join(' ')).join('\n')+'\n');return 0};
+C.ss=(a,io)=>{const p=a.join('').includes('p');const rows=[['State','Recv-Q','Send-Q','Local Address:Port','Peer Address:Port',...(p?['Process']:[])]];for(const [ad,port,comm,pid] of W.listen){const pr=proc(pid);if(!pr)continue;rows.push(['LISTEN','0','4096',`${ad}:${port}`,'0.0.0.0:*',...(p?[pr.user==='student'?`users:(("${comm}",pid=${pid},fd=3))`:'']:[])])}
+ const w=rows[0].map((_,i)=>Math.max(...rows.map(r=>r[i].length)));io.out(rows.map(r=>r.map((v,i)=>v.padEnd(w[i])).join(' ').trimEnd()).join('\n')+'\n');return 0};
+C.netstat=C.ss;
+C.nc=(a,io)=>{const f=a.filter(x=>!x.startsWith('-')&&!/^\d+$/.test(x)||false);const nums=a.filter(x=>/^\d+$/.test(x));let host=a.filter(x=>!x.startsWith('-')).find(x=>!/^\d+$/.test(x))||'';if(a.includes('-w')){}const port=+(nums.filter(x=>a[a.indexOf(x)-1]!=='-w').pop());
+ if(!host||!port){io.err('usage: nc [-w timeout] host port\n');return 1}const hl=host==='localhost'?'127.0.0.1':host;const ent=W.listen.find(([ad,pt,c,pid])=>pt===port&&proc(pid)&&(ad==='0.0.0.0'||ad===hl));if(!ent||(hl!=='127.0.0.1'&&hl!=='10.0.2.15'&&hl!=='0.0.0.0')){io.err(`nc: connect to ${host} port ${port} (tcp) failed: Connection refused\n`);return 1}io.out(W.nc[port]||'');return 0};
+// memory / programs
+C.free=(a,io)=>{const h=a.some(x=>/h/.test(x));io.out(h?`               total        used        free      shared  buff/cache   available\nMem:            15Gi       6.1Gi       1.2Gi       412Mi       8.3Gi       8.9Gi\nSwap:          2.0Gi       310Mi       1.7Gi\n`:`               total        used        free      shared  buff/cache   available\nMem:        16166344     6395836     1258304      421888     8714116     9331012\nSwap:        2097148      317952     1779196\n`);return 0};
+C.ldd=(a,io)=>{let code=0;for(const x of a.filter(v=>!v.startsWith('-'))){const r=lookup(x,true);if(r.err){io.err(`ldd: ${x}: ${r.err}\n`);code=1;continue}const n=r.node;if(n.static||(n.ftype||'').includes('statically')){io.out('\tnot a dynamic executable\n');continue}if(!(n.ftype||'').startsWith('ELF')){io.err(`\tnot a dynamic executable\n`);code=1;continue}
+ const libs=n.libs||[['linux-vdso.so.1',null,'(0x00007ffc8d5f1000)'],['libc.so.6','/lib/x86_64-linux-gnu/libc.so.6'],['/lib64/ld-linux-x86-64.so.2',null]];if(a.filter(v=>!v.startsWith('-')).length>1)io.out(x+':\n');
+ io.out(libs.map(([l,p,addr])=>'\t'+l+(p==='not found'?' => not found':p?` => ${p} (0x00007f2b4a2${(l.length*37%999).toString(16).padStart(3,'0')}000)`:' '+(addr||'(0x00007f2b4a6f1000)'))).join('\n')+'\n')}return code};
+C.readelf=(a,io)=>{const x=a.filter(v=>!v.startsWith('-'))[0];const r=lookup(x||'',true);if(!x||r.err){io.err(`readelf: Error: '${x}': No such file\n`);return 1}const t=r.node.ftype||'';if(!t.startsWith('ELF')){io.err(`readelf: Error: Not an ELF file - it has the wrong magic bytes at the start\n`);return 1}
+ const b32=t.includes('32-bit');io.out(`ELF Header:\n  Magic:   7f 45 4c 46 0${b32?1:2} 01 01 00 00 00 00 00 00 00 00 00\n  Class:                             ELF${b32?32:64}\n  Data:                              2's complement, little endian\n  Type:                              ${t.includes('shared object')?'DYN (Shared object file)':t.includes('pie')?'DYN (Position-Independent Executable file)':'EXEC (Executable file)'}\n  Machine:                           ${b32?'Intel 80386':'Advanced Micro Devices X86-64'}\n  Entry point address:               0x${(4096+(r.node.size||0)%4096).toString(16)}\n`);return 0};
+C.dpkg=(a,io)=>{if(a[0]==='-S'){const q=a[1]||'';const hits=[];for(const [pk,fs] of W.dpkg)for(const f of fs)if(f.includes(q))hits.push(`${pk}: ${f}`);if(!hits.length){io.err(`dpkg-query: no path found matching pattern *${q}*\n`);return 1}io.out(hits.join('\n')+'\n');return 0}
+ if(a[0]==='-L'){const pk=W.dpkg.find(p=>p[0]===a[1]);if(!pk){io.err(`dpkg-query: package '${a[1]}' is not installed\n`);return 1}io.out(pk[1].join('\n')+'\n');return 0}
+ if(a[0]==='-l'){io.out('Desired=Unknown/Install/Remove/Purge/Hold\n||/ Name           Version\n+++-==============-=======\n'+W.dpkg.map(p=>`ii  ${p[0].padEnd(14)} 1.0`).join('\n')+'\n');return 0}io.err('dpkg: у CTF доступні лише -S, -L, -l\n');return 1};
+// devices
+C.df=(a,io)=>{const [fl,f]=parseFlags(a);const ino=fl.i;let ms=W.mounts.filter(m=>m[0]!=='proc');if(f.length){ms=f.map(x=>{const p=canon(absPath(x));let best=null;for(const m of W.mounts)if(p===m[1]||p.startsWith(m[1]==='/'?'/':m[1]+'/'))if(!best||m[1].length>best[1].length)best=m;return best}).filter(Boolean)}
+ const rows=[ino?['Filesystem',...(fl.T?['Type']:[]),'Inodes','IUsed','IFree','IUse%','Mounted on']:['Filesystem',...(fl.T?['Type']:[]),fl.h?'Size':'1K-blocks','Used','Avail','Use%','Mounted on']];
+ for(const m of ms)rows.push(ino?[m[0],...(fl.T?[m[2]]:[]),m[8],m[9],m[10],m[11],m[1]]:[m[0],...(fl.T?[m[2]]:[]),m[4],m[5],m[6],m[7],m[1]]);const w=rows[0].map((_,i)=>Math.max(...rows.map(r=>r[i].length)));io.out(rows.map(r=>r.map((v,i)=>i===0||i===r.length-1?v.padEnd(i===0?w[i]:0):v.padStart(w[i])).join(' ')).join('\n')+'\n');return 0};
+C.lsblk=(a,io)=>{const f=a.some(x=>/f/.test(x)&&x.startsWith('-'));const rows=[f?['NAME','FSTYPE','LABEL','UUID','MOUNTPOINTS']:['NAME','MAJ:MIN','RM','SIZE','RO','TYPE','MOUNTPOINTS']];const mm={nvme0n1:'259:0',sda:'8:0',sdb:'8:16',sdc:'8:32',sdd:'8:48',sde:'8:64',sdf:'8:80',loop0:'7:0'};
+ for(const d of W.disks){rows.push(f?[d.name,d.fs||'','','',d.mp||'']:[d.name,mm[d.name],/sd[abc]/.test(d.name)?'1':'0',d.size,d.type==='loop'?'1':'0',d.type,d.mp||'']);d.parts.forEach((p,i)=>{const pre=i===d.parts.length-1?'└─':'├─';const [M,mi]=mm[d.name].split(':');rows.push(f?[pre+p.name,p.fs,p.label,p.uuid,p.mp]:[pre+p.name,`${M}:${+mi+i+1}`,/sd[abc]/.test(d.name)?'1':'0',p.size,'0','part',p.mp])})}
+ const w=rows[0].map((_,i)=>Math.max(...rows.map(r=>r[i].length)));io.out(rows.map(r=>r.map((v,i)=>v.padEnd(w[i])).join(' ').trimEnd()).join('\n')+'\n');return 0};
+C.findmnt=(a,io)=>{let ms=W.mounts;const T=a.indexOf('-T');let tgt=T>=0?a[T+1]:a.find(x=>!x.startsWith('-'));if(tgt){const p=canon(absPath(tgt));let best=null;for(const m of W.mounts)if(T>=0?(p===m[1]||p.startsWith(m[1]==='/'?'/':m[1]+'/')):(m[1]===p||m[0]===tgt))if(!best||m[1].length>best[1].length)best=m;if(!best)return 1;ms=[best]}
+ const rows=[['TARGET','SOURCE','FSTYPE','OPTIONS'],...ms.map(m=>[m[1],m[0],m[2],m[3]])];const w=rows[0].map((_,i)=>Math.max(...rows.map(r=>r[i].length)));io.out(rows.map(r=>r.map((v,i)=>v.padEnd(w[i])).join(' ').trimEnd()).join('\n')+'\n');return 0};
+C.mount=(a,io)=>{if(a.length){io.err('mount: only root can do that\n');return 32}io.out(W.mounts.map(m=>`${m[0]} on ${m[1]} type ${m[2]} (${m[3]})`).join('\n')+'\n');return 0};
+C.xargs=(a,io)=>{let z=false,i=0;while(a[i]&&a[i].startsWith('-')){if(a[i]==='-0')z=true;i++}const cmd=a.slice(i);if(!cmd.length)cmd.push('echo');const items=(io.stdin||'').split(z?'\0':/\s+/).filter(Boolean);return runCommand([...cmd,...items],io)};
+C.dmesg=(a,io)=>{io.out(W.dmesg.join('\n')+'\n');return 0};
+
+// ---------- programs ----------
+const PROG={
+ hello1:(a,io)=>{io.out('Hello from /usr/local/bin/hello!\n'+W.helpers.tk(W.hello.hello1)+'\n');return 0},
+ hello2:(a,io)=>{io.out('Hello from /usr/bin/hello!\n'+W.helpers.tk(W.hello.hello2)+'\n');return 0},
+ hello3:(a,io)=>{io.out('Hello from /bin/hello!\n'+W.helpers.tk(W.hello.hello3)+'\n');return 0},
+ probe:(a,io)=>{io.out('probe: перевірку виконано. Результат — у коді завершення.\n');return 37},
+ 'osf-streams':(a,io)=>{const t=W.helpers.tk;io.out(t(W.streams[0])+'\n');io.err(t(REAL.i1)+'\n');io.out(t(W.streams[1])+'\n');io.out(t(W.streams[2])+'\n');return 0},
+ 'umask-check':(a,io)=>{const m=0o666&~W.umask;const s=modeStr({type:'f',mode:m});if(m===0o600){io.out(`Новий файл отримає права ${s} (600). Чудово!\n${W.helpers.tk(REAL.u6)}\n`);return 0}io.err(`Зараз umask ${W.umask.toString(8).padStart(4,'0')}: новий файл отримав би права ${s} (${m.toString(8)}). Потрібно -rw------- (600).\n`);return 1},
+ app:(a,io,path)=>{io.err(`${path}: error while loading shared libraries: libfoo_${REAL.m2}.so.1: cannot open shared object file: No such file or directory\n`);return 127},
+ prog:(a,io)=>{io.out('Hello!\n');return 0},tool:(a,io)=>{io.out('tool: ok\n');return 0},
+ passwd:(a,io)=>{io.out('Changing password for student.\n');io.err('passwd: у CTF паролі не змінюються\n');return 1},
+ sudo:(a,io)=>{io.err('student is not in the sudoers file.  This incident will be reported.\n');return 1},
+ ctfpeek:(a,io)=>{io.out('ctfpeek 1.0: нічого цікавого. Шукай, звідки я взявся.\n');return 0},
+ mapper:(a,io)=>{io.out('mapper: вже запущено (PID 7310)\n');return 0}};
+
+// ---------- parser ----------
+function tokenize(line){const toks=[];let i=0;let cur=null;const push=()=>{if(cur){toks.push(cur);cur=null}};const add=(s,m)=>{if(!cur)cur={t:'w',parts:[]};cur.parts.push({s,m})};
+ while(i<line.length){const c=line[i];
+  if(c===' '||c==='\t'){push();i++;continue}
+  if(c==='#'&&!cur){break}
+  if(c==="'"){const j=line.indexOf("'",i+1);if(j<0)return {err:'unexpected EOF while looking for matching `\'\''};add(line.slice(i+1,j),'s');i=j+1;continue}
+  if(c==='"'){let j=i+1,s='';while(j<line.length&&line[j]!=='"'){if(line[j]==='\\'&&'"\\$`'.includes(line[j+1])){s+=line[j+1];j+=2;continue}s+=line[j++]}if(j>=line.length)return {err:'unexpected EOF while looking for matching `"\''};add(s,'d');i=j+1;continue}
+  if(c==='\\'){add(line[i+1]||'','s');i+=2;continue}
+  if(line.startsWith('$(',i)){let d=0,j=i+1;for(;j<line.length;j++){if(line[j]==='(')d++;else if(line[j]===')'){d--;if(d===0)break}}if(j>=line.length)return {err:'unexpected EOF while looking for matching `)\''};add(line.slice(i+2,j),'c');i=j+1;continue}
+  if(c==='`'){const j=line.indexOf('`',i+1);if(j<0)return {err:'unexpected EOF while looking for matching ``\''};add(line.slice(i+1,j),'c');i=j+1;continue}
+  const ops=['2>&1','1>&2','>&2','2>>','&>>','&>','2>','1>>','1>','>>','||','&&','|',';','>','<','&'];
+  const op=ops.find(o=>line.startsWith(o,i));
+  if(op&&(!/^[12]/.test(op)||!cur)){push();toks.push({t:'op',v:op});i+=op.length;continue}
+  let j=i;while(j<line.length&&!" \t'\"\\|;&<>".includes(line[j]))j++;if(j===i){j=i+1}add(line.slice(i,j),'u');i=j}
+ push();return {toks}}
+function expandVars(s){return s.replace(/\$\{PIPESTATUS\[@\]\}|\$\{(\w+)\}|\$(\?|\$|\w+)/g,(m,a,b)=>{if(m==='${PIPESTATUS[@]}')return W.pipestatus.join(' ');const k=a||b;if(k==='?')return String(W.last);if(k==='$')return '2311';return W.env[k]??W.vars[k]??''})}
+let pendErr=[];
+function capture(cmdline){const r=run(cmdline,true);pendErr.push(...r.chunks.filter(c=>c[0]===2));return (r.captured||'').replace(/\n+$/,'')}
+function expandWord(w){if(w.parts.some(p=>p.m==='c')){let s='';for(const p of w.parts)s+=p.m==='c'?capture(p.s):p.m==='s'?p.s:expandVars(p.s);return s.split(/\s+/).filter(Boolean)}let s='',glob=false;w.parts.forEach((p,i)=>{let v=p.s;if(p.m!=='s')v=expandVars(v);if(p.m==='u'){if(i===0&&(v==='~'||v.startsWith('~/')))v=home()+v.slice(1);if(/[*?[]/.test(v))glob=true}s+=v});if(!glob)return [s];
+ const ab=s.startsWith('/');const segs=s.split('/');const last=segs.pop();const dir=segs.join('/')||(ab?'/':'');const r=lookup(dir||'.',true);if(r.err||r.node.type!=='d')return [s];const re=globRe(last);const hits=listNames(r).filter(n=>re.test(n)&&(!n.startsWith('.')||last.startsWith('.'))).sort();if(!hits.length)return [s];return hits.map(h=>(dir?(dir==='/'?'/':dir+'/'):'')+h)}
+
+function runCommand(argv,io,path){const name=argv[0];const args=argv.slice(1);
+ if(C[name]&&(BUILTIN.includes(name)||!name.includes('/'))){if(!BUILTIN.includes(name)){const ps=pathFind(name);if(!ps.length&&!['help','ctf-reset','egrep','netstat','gunzip','xargs'].includes(name)){io.err(`${name}: command not found\n`);return 127}if(ps.length){const n=lookup(ps[0],true).node;if(n.exec&&!n.exec.startsWith('cmd:'))return PROG[n.exec](args,io,name)}}return C[name](args,io)}
+ let target=null;if(name.includes('/'))target=name;else{const ps=pathFind(name);if(ps.length)target=ps[0]}
+ if(!target){io.err(`${name}: command not found\n`);return 127}
+ const r=lookup(target,true);if(r.err){io.err(`bash: ${name}: ${r.err}\n`);return 127}const n=r.node;if(n.type==='d'){io.err(`bash: ${name}: Is a directory\n`);return 126}if(!can(n,1)||!(n.mode&0o111)){io.err(`bash: ${name}: Permission denied\n`);return 126}
+ if(n.exec&&n.exec.startsWith('cmd:'))return C[n.exec.slice(4)](args,io);if(n.exec&&PROG[n.exec])return PROG[n.exec](args,io,name);if((n.ftype||'').startsWith('ELF')){io.out('');return 0}io.err(`bash: ${name}: cannot execute: required file not found\n`);return 126}
+
+function run(line,cap){const tty=[];const res={chunks:tty,clear:false,captured:''};line=line.replace(/\s+$/,'');if(!line.trim())return res;if(!cap)W.hist.push(line);
+ const tk=tokenize(line);if(tk.err){tty.push([2,`bash: ${tk.err}\n`]);W.last=2;return res}
+ // split into list items
+ const items=[];let cur=[];let conn=null;for(const t of tk.toks){if(t.t==='op'&&[';','&&','||','&'].includes(t.v)){items.push({toks:cur,conn});cur=[];conn=t.v;continue}cur.push(t)}items.push({toks:cur,conn});
+ for(let k=0;k<items.length;k++){const it=items[k];if(!it.toks.length)continue;const prevConn=it.conn;if(prevConn==='&&'&&W.last!==0)continue;if(prevConn==='||'&&W.last===0)continue;
+  // pipeline
+  const cmds=[[]];for(const t of it.toks){if(t.t==='op'&&t.v==='|')cmds.push([]);else cmds[cmds.length-1].push(t)}
+  let stdin=null;const statuses=[];
+  for(let ci=0;ci<cmds.length;ci++){const toks=cmds[ci];const isLast=ci===cmds.length-1;let fd1=isLast?{k:'tty'}:{k:'pipe'},fd2={k:'tty'};const argv=[];let bad=null;let inFile=null;
+   for(let j=0;j<toks.length;j++){const t=toks[j];if(t.t==='w'){argv.push(...expandWord(t));continue}
+    const need=['>','>>','2>','2>>','&>','&>>','1>','1>>','<'].includes(t.v);let target=null;if(need){const nt=toks[++j];if(!nt||nt.t!=='w'){bad='syntax error near unexpected token `newline\'';break}target=expandWord(nt)[0]}
+    const fileT=(app)=>{const ab=canon(absPath(target));if(ab==='/dev/null')return {k:'null'};if(ab==='/dev/stderr')return fd2;if(ab==='/dev/stdout')return fd1;const e=app?null:writePath(target,'',false);if(e){bad=e;return null}if(app){const r=lookup(target,true);if(!r.node){const e2=writePath(target,'',false);if(e2){bad=e2;return null}}}return {k:'file',p:target}};
+    switch(t.v){case '>':case '1>':fd1=fileT(false);break;case '>>':case '1>>':fd1=fileT(true);break;case '2>':fd2=fileT(false);break;case '2>>':fd2=fileT(true);break;case '&>':fd1=fd2=fileT(false);break;case '&>>':fd1=fd2=fileT(true);break;case '2>&1':fd2=fd1;break;case '1>&2':case '>&2':fd1=fd2;break;case '<':inFile=target;break}
+    if(bad)break}
+   if(bad){tty.push([2,`bash: ${bad}\n`]);statuses.push(1);stdin='';continue}
+   if(inFile!=null){const d=readPath(inFile);if(d.err){tty.push([2,`bash: ${d.err}\n`]);statuses.push(1);stdin='';continue}stdin=d.data}
+   if(!argv.length){statuses.push(0);stdin='';continue}
+   // assignment
+   if(/^\w+=/.test(argv[0])&&argv.length===1){const i=argv[0].indexOf('=');const k=argv[0].slice(0,i);if(W.env[k]!=null)W.env[k]=argv[0].slice(i+1);else W.vars[k]=argv[0].slice(i+1);statuses.push(0);continue}
+   const chunks=[];const io={stdin:ci>0||inFile!=null?(stdin||''):null,tty:fd1.k==='tty',out:s=>chunks.push([1,s]),err:s=>chunks.push([2,s])};
+   if(pendErr.length){tty.push(...pendErr);pendErr=[]}
+   let code;try{code=runCommand(argv,io,null)}catch(e){chunks.push([2,`${argv[0]}: внутрішня помилка симулятора (${e.message})\n`]);code=1}
+   if(io.clear)res.clear=true;
+   let pipeBuf='';const files={};
+   for(const [fd,s] of chunks){const tg=fd===1?fd1:fd2;if(!tg||tg.k==='null')continue;if(tg.k==='tty'){if(cap&&fd===1)res.captured+=s;else tty.push([fd,s])}else if(tg.k==='pipe')pipeBuf+=s;else if(tg.k==='file'){files[tg.p]=(files[tg.p]||'')+s}}
+   for(const p in files){const e=writePath(p,files[p],true);if(e)tty.push([2,'bash: '+e+'\n'])}
+   stdin=pipeBuf;statuses.push(code)}
+  W.pipestatus=statuses;W.last=statuses[statuses.length-1];
+  if(it.toks.length&&items[k+1]&&items[k+1].conn==='&'){}
+ }
+ return res}
+function prompt(){return `student@os-lab:${tildify(W.cwd)}$ `}
+function complete(line){const m=line.match(/(\S*)$/);const word=m[1];const before=line.slice(0,line.length-word.length);const first=!before.trim();
+ if(first&&!word.includes('/')){const all=[...new Set([...Object.keys(C),...BUILTIN])].filter(c=>c.startsWith(word)).sort();return {before,word,opts:all}}
+ const i=word.lastIndexOf('/');const dir=i>=0?word.slice(0,i+1):'';const pre=word.slice(i+1);const r=lookup(dir||'.',true);if(r.err||r.node.type!=='d')return {before,word,opts:[]};
+ const opts=listNames(r).filter(n=>n.startsWith(pre)&&(pre.startsWith('.')||!n.startsWith('.'))).sort().map(n=>{const c=child(r,n);const isD=c.node&&(c.node.type==='d'||(c.node.type==='l'&&lookup(c.full,true).node?.type==='d'));return dir+n+(isD?'/':'')});return {before,word,opts}}
+W.vars={};
+return {run,prompt,complete,get W(){return W}};
+}
+
+</script>
+<script>
+{
+const sh=makeShell();
+const out=document.getElementById('out'),cmd=document.getElementById('cmd'),ps=document.getElementById('ps');
+const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const promptHtml=()=>{const p=sh.prompt();const m=p.match(/^(student@os-lab):(.*)\$ $/);return m?`${m[1]}:<span class="d">${esc(m[2])}</span>$ `:esc(p)};
+function print(html){out.insertAdjacentHTML('beforeend',html);out.scrollTop=out.scrollHeight}
+const clean=s=>s.replace(/\0/g,'');
+function setPrompt(){ps.innerHTML=promptHtml()}
+print(`<span class="m">Вітаю в OS-CTF. Завдання — на панелі поруч і у файлі ~/TASKS.txt.
+Почни з  cat ~/TASKS.txt  та  help.  Tab — доповнення, ↑/↓ — історія, Ctrl+L — очистити.
+Якщо щось зламала (наприклад, убила не той процес) — ctf-reset.</span>\n\n`);
+setPrompt();
+const hist=[];let hi=0;
+cmd.addEventListener('keydown',e=>{
+ if(e.key==='Enter'){const line=cmd.value;print(`<span class="p">${promptHtml()}</span>${esc(line)}\n`);cmd.value='';if(line.trim()){hist.push(line);}hi=hist.length;
+  const r=sh.run(line);if(r.clear)out.innerHTML='';for(const [fd,s] of r.chunks)print(fd===2?`<span class="e">${esc(clean(s))}</span>`:esc(clean(s)));setPrompt();e.preventDefault();return}
+ if(e.key==='ArrowUp'){if(hi>0){hi--;cmd.value=hist[hi]}e.preventDefault();return}
+ if(e.key==='ArrowDown'){if(hi<hist.length-1){hi++;cmd.value=hist[hi]}else{hi=hist.length;cmd.value=''}e.preventDefault();return}
+ if(e.key==='Tab'){e.preventDefault();const {before,word,opts}=sh.complete(cmd.value);if(opts.length===1){cmd.value=before+opts[0]+(opts[0].endsWith('/')?'':' ')}else if(opts.length>1){let c=opts[0];for(const o of opts)while(!o.startsWith(c))c=c.slice(0,-1);if(c.length>word.length)cmd.value=before+c;else{print(`<span class="p">${promptHtml()}</span>${esc(cmd.value)}\n${esc(opts.map(o=>o.split('/').filter(Boolean).pop()+(o.endsWith('/')?'/':'')).join('  '))}\n`)}}return}
+ if(e.key==='l'&&e.ctrlKey){e.preventDefault();out.innerHTML='';return}
+ if(e.key==='c'&&e.ctrlKey&&!window.getSelection().toString()){e.preventDefault();print(`<span class="p">${promptHtml()}</span>${esc(cmd.value)}^C\n`);cmd.value='';return}
+});
+out.addEventListener('mouseup',()=>{if(!window.getSelection().toString())cmd.focus()});
+cmd.focus({preventScroll:true});
+
+// ---- tasks panel ----
+let solved={};try{solved=JSON.parse(localStorage.getItem('osctf-solved')||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem('osctf-solved',JSON.stringify(solved))}catch(e){}};
+const fmtT=s=>esc(s).replace(/(\.\/[\w-]+|codes\/&lt;[^&]+&gt;\.txt|\/[\w/.\-]+|[\w-]+\.(?:txt|fifo)|\bstart\b|\bTOKEN\b|\bPATH\b|\bumask\b|\bhello\b|\bsaver\b|\bmapper\b|\benvkeeper\b|\bbackupd\b|\blogger\b|\bosf-streams\b|\bapp\b|\bbin\/|\bperms\/|\bdevs\/|\bt04\b|tk-)/g,'<code>$1</code>');
+let n=0;
+document.getElementById('list').innerHTML=TASKS.map(g=>{const rows=g.items.map(([id,txt],k)=>{n++;return `<div class="t" data-id="${id}"><p><b>${String(n).padStart(2,'0')}</b>${fmtT(txt)}</p><div class="ans"><input maxlength="24" placeholder="8 символів" aria-label="Токен для завдання ${n}" data-id="${id}"><button class="btn" data-id="${id}">Перевірити</button><span class="msg" aria-live="polite"></span></div></div>`}).join('');
+ return `<div class="grp"><h2>${esc(g.g)}<span data-g="${g.dir}"></span></h2><div class="dir">~/${esc(g.dir)}/t01…t${String(g.items.length).padStart(2,'0')}</div>${rows}</div>`}).join('');
+function refresh(){let c=0;document.querySelectorAll('.t').forEach(t=>{const id=t.dataset.id;const done=!!solved[id];t.classList.toggle('done',done);const inp=t.querySelector('input');const msg=t.querySelector('.msg');if(done){c++;inp.value=REAL[id];inp.readOnly=true;msg.textContent='Знайдено';msg.classList.remove('bad')}else{inp.readOnly=false}});
+ document.getElementById('cnt').textContent=c;document.getElementById('bar').style.width=(c/35*100)+'%';
+ for(const g of TASKS){const k=g.items.filter(([id])=>solved[id]).length;document.querySelector(`[data-g="${g.dir}"]`).textContent=`${k} з ${g.items.length}`}}
+function check(id){const t=document.querySelector(`.t[data-id="${id}"]`);const inp=t.querySelector('input');const msg=t.querySelector('.msg');const v=inp.value.toLowerCase().replace(/token:?/,'').replace(/[^0-9a-f]/g,'');
+ if(!v){msg.textContent='Введи токен';msg.classList.add('bad');return}if(v===REAL[id]){solved[id]=1;save();refresh()}else{msg.textContent=v.length!==8?'Токен має 8 символів':'Це приманка або чужий токен';msg.classList.add('bad')}}
+document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('button');if(b)check(b.dataset.id)});
+document.getElementById('list').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();check(e.target.dataset.id)}});
+document.getElementById('resetP').addEventListener('click',()=>{const b=document.getElementById('resetP');if(b.dataset.c){solved={};save();refresh();b.textContent='Скинути прогрес';delete b.dataset.c}else{b.dataset.c=1;b.textContent='Точно скинути? Натисни ще раз'}});
+refresh();
+}
+</script>
+</body>
+</html>
