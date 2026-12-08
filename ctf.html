@@ -32,7 +32,7 @@ h1 b{font-weight:600}
 .tbar i{width:11px;height:11px;border-radius:50%;background:#3a2f42;display:block}.tbar i:first-child{background:var(--terr)}
 .tbar span{margin-left:8px}
 .out{flex:1;overflow-y:auto;padding:12px 14px 4px;white-space:pre-wrap;word-break:break-word;cursor:text}
-.out .e{color:var(--terr)}.out .p{color:var(--tgreen)}.out .p .d{color:var(--tblue)}.out .m{color:var(--tdim)}
+.out .e{color:inherit}.out .p{color:var(--tgreen)}.out .p .d{color:var(--tblue)}.out .m{color:var(--tdim)}
 .line{display:flex;padding:0 14px 12px;cursor:text}
 .line .p{color:var(--tgreen);white-space:pre;flex:none}.line .p .d{color:var(--tblue)}
 .line input{flex:1;background:transparent;border:0;outline:0;color:var(--tink);font:inherit;padding:0;caret-color:var(--tgreen);min-width:0}
@@ -62,7 +62,7 @@ h1 b{font-weight:600}
  <header>
   <div><h1><b>OS-CTF</b> · знайди 35 прапорів</h1>
   <p class="sub">Термінал ліворуч — це імітація Linux: каталоги, процеси, права, пристрої. Кожен токен — 8 шістнадцяткових символів. Приманок багато, правильний токен дає лише задумана команда.</p></div>
-  <div class="score"><a href="https://vrkvlv.github.io/test-ooc/" style="color:var(--mute);margin-right:16px">← до тестів</a><b id="cnt">0</b> / 35 знайдено</div>
+  <div class="score"><a href="https://vrkvlv.github.io/test-ooc/" style="color:var(--mute);margin-right:16px">← до тестів</a><a href="https://vrkvlv.github.io/test-ooc/ctf2.html" style="color:var(--mute);margin-right:16px">OS-CTF 2 →</a><b id="cnt">0</b> / 35 знайдено</div>
  </header>
  <div class="grid">
   <section class="term" aria-label="Термінал">
@@ -156,7 +156,7 @@ W.helpers={node,file,dirOf,hard,sym,split,dec,tk,at,MIN,DAY};
 W.users=[[0,'root',0,'/root','/bin/bash'],[1,'daemon',1,'/usr/sbin','/usr/sbin/nologin'],[33,'www-data',33,'/var/www','/usr/sbin/nologin'],[65534,'nobody',65534,'/nonexistent','/usr/sbin/nologin'],[110,'sshd',65534,'/run/sshd','/usr/sbin/nologin'],
 [1000,'student',1000,'/home/student','/bin/bash'],[1001,'anna',1001,'/home/anna','/bin/bash'],[1002,'bohdan',1002,'/home/bohdan','/bin/bash'],
 [1373,'trickster',1373,'/home/h_'+dec(),'/bin/bash'],[1500,'ghost',1337,'/home/h_'+dec(),'/bin/bash'],[1337,'leet',1337,'/home/h_'+REAL.u2,'/bin/bash'],[3137,'mirror',3137,'/home/h_'+dec(),'/bin/sh'],[13370,'leetish',1001,'/home/h_'+dec(),'/bin/bash']];
-W.groups=[[0,'root',[]],[4,'adm',[]],[27,'sudo',['anna']],[33,'www-data',[]],[100,'users',['student']],[1000,'student',[]],[1001,'anna',[]],[1002,'bohdan',[]],[1337,'leet',['ghost']],[1373,'trickster',[]],[3137,'mirror',[]],
+W.groups=[[0,'root',[]],[4,'adm',[]],[6,'disk',[]],[27,'sudo',['anna']],[33,'www-data',[]],[100,'users',['student']],[1000,'student',[]],[1001,'anna',[]],[1002,'bohdan',[]],[1337,'leet',['ghost']],[1373,'trickster',[]],[3137,'mirror',[]],
 [3001,'tk-'+REAL.u1,['student']],[3002,'tx-'+dec(),['anna']],[3003,'tk-'+dec(),['bohdan']],[3004,'ctf',['student']],[65534,'nogroup',[]]];
 W.me={uid:1000,gid:1000,groups:[1000,100,3001,3004]};
 const uname=u=>{const x=W.users.find(r=>r[0]===u);return x?x[1]:String(u)};const gname=g=>{const x=W.groups.find(r=>r[0]===g);return x?x[1]:String(g)};
@@ -360,6 +360,8 @@ for(const g of TASKS){all+='== '+g.g+' ('+g.dir.replace('ctf/','~/ctf/')+') ==\n
 file('/home/student/TASKS.txt',{content:all,mtime:at(20,9)});
 file('/home/student/.bashrc',{content:'# ~/.bashrc\nexport PATH=/usr/local/bin:/usr/bin:/bin\n',mtime:at(20,9)});
 file('/home/student/notes.txt',{content:'мої нотатки\n'});
+W.cfg={streamErr:REAL.i1,umaskTok:REAL.u6,appLib:'libfoo_'+REAL.m2+'.so.1'};
+W.sigHook={6001:(sig,h)=>{if(sig===9){h.writeSys('/tmp/saver.out','saver: отримано SIGKILL, процес знищено миттєво, дані не збережено.\n')}else if(sig===15||sig===2||sig===3){h.writeSys('/tmp/saver.out','saver: отримано SIG'+h.SIGN[sig]+', зберігаю стан...\n'+h.tk(REAL.p5)+'\n')}}};
 return W;
 }
 
@@ -370,7 +372,7 @@ const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','De
 const p2=n=>String(n).padStart(2,'0');
 const fmtDate=ms=>{const d=new Date(ms);return `${MON[d.getUTCMonth()]} ${String(d.getUTCDate()).padStart(2)} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`};
 const fmtFull=ms=>{const d=new Date(ms);return `${d.getUTCFullYear()}-${p2(d.getUTCMonth()+1)}-${p2(d.getUTCDate())} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}:${p2(d.getUTCSeconds())}.000000000 +0200`};
-const tick=()=>{W.NOW+=60000;return W.NOW};
+const tick=()=>{W.NOW+=1000;return W.NOW};
 const SIG={HUP:1,INT:2,QUIT:3,KILL:9,USR1:10,SEGV:11,USR2:12,PIPE:13,TERM:15,CHLD:17,CONT:18,STOP:19,TSTP:20};
 const SIGN=Object.fromEntries(Object.entries(SIG).map(([k,v])=>[v,k]));
 const N=()=>W.N;
@@ -484,7 +486,7 @@ C.which=(a,io)=>{const all=a.includes('-a');let code=0;for(const n of a.filter(x
 C.unset=(a)=>{for(const x of a){delete W.env[x];delete W.vars[x]}return 0};
 C.jobs=(a,io)=>0;
 C.exit=(a,io)=>{io.out('logout (у CTF термінал не закривається)\n');return 0};
-C['ctf-reset']=(a,io)=>{const keep={hist:W.hist};W=makeWorld();W.vars={};W.hist=keep.hist;io.out('Усе повернуто до початкового стану.\n');return 0};
+C['ctf-reset']=(a,io)=>{const keep={hist:W.hist};W=makeWorld();W.vars={};W.hist=keep.hist;if(W.progs)Object.assign(PROG,W.progs);io.out('Усе повернуто до початкового стану.\n');return 0};
 
 C.cat=(a,io)=>{const [fl,f]=parseFlags(a);let code=0;let o='';const files=f.length?f:['-'];
  for(const x of files){let d;if(x==='-'){d={data:io.stdin||''}}else d=readPath(x);if(d.err){io.err('cat: '+d.err+'\n');code=1;continue}o+=d.data}
@@ -507,6 +509,7 @@ C.grep=C.egrep=(a,io)=>{const [fl,rest]=parseFlags(a,'efAB');let pat=fl.e!=null?
  const showName=(list.length>1||rec)&&!fl.h;
  for(const x of ins){if(!x)continue;const ls=linesOf(x.data);let cnt=0;const hit=[];ls.forEach((l,i)=>{const m=re.test(l);if(m!==!!fl.v){cnt++;hit.push([i,l])}});
   if(cnt)any=true;if(fl.l){if(cnt)io.out(x.name+'\n');continue}if(fl.c){io.out((showName?x.name+':':'')+cnt+'\n');continue}if(fl.q)continue;
+  if((fl.A||fl.B)&&!fl.o){const A=+(fl.A||0),B=+(fl.B||0);const keep=new Set();for(const [i] of hit)for(let j=Math.max(0,i-B);j<=Math.min(ls.length-1,i+A);j++)keep.add(j);let prev=-2;for(const j of [...keep].sort((a,b)=>a-b)){if(prev>=0&&j>prev+1)io.out('--\n');io.out((showName?x.name+':':'')+(fl.n?(j+1)+':':'')+ls[j]+'\n');prev=j}continue}
   for(const [i,l] of hit){if(fl.o&&!fl.v){const g=new RegExp(re.source,re.flags+'g');for(const m of l.matchAll(g))io.out((showName?x.name+':':'')+m[0]+'\n');continue}io.out((showName?x.name+':':'')+(fl.n?(i+1)+':':'')+l+'\n')}}
  return code===2&&!any?2:any?0:1};
 function keyOf(line,k,t){if(!k)return line;const [a,b]=String(k).split(',');const s=parseInt(a,10),e=b?parseInt(b,10):null;let f=t!=null?line.split(t):line.trim().split(/\s+/);const part=f.slice(s-1,e?e:undefined);return part.join(t!=null?t:' ')}
@@ -605,8 +608,8 @@ C.pstree=(a,io)=>{const sp=a.includes('-p');const kids=pid=>W.procs.filter(p=>p.
 C.kill=(a,io)=>{if(a[0]==='-l'){io.out(Object.entries(SIG).map(([k,v])=>`${v}) SIG${k}`).join('  ')+'\n');return 0}let sig=15;const rest=[];for(let i=0;i<a.length;i++){const x=a[i];if(x==='-s'){sig=SIG[a[++i].replace(/^SIG/,'')]||+a[i];continue}if(/^-\w+$/.test(x)){const v=x.slice(1);sig=/^\d+$/.test(v)?+v:SIG[v.replace(/^SIG/,'')];if(!sig){io.err(`bash: kill: ${v}: invalid signal specification\n`);return 1}continue}rest.push(x)}
  let code=0;for(const x of rest){const pid=+x;const p=proc(pid);if(!p){io.err(`bash: kill: (${x}) - No such process\n`);code=1;continue}if(p.user!=='student'){io.err(`bash: kill: (${x}) - Operation not permitted\n`);code=1;continue}if(sig===0)continue;if(p.stat==='Z')continue;
   if(pid===2311){io.out('(у CTF свою оболонку вбити не можна)\n');continue}
-  if(sig===19||sig===20){p.stat='T';continue}if(sig===18){p.stat='S';continue}if(sig===17||sig===1||sig===10||sig===12){if(pid===6001&&sig===1)W.hupd=true;continue}
-  if(pid===6001){if(sig===9){writeSys('/tmp/saver.out','saver: отримано SIGKILL, процес знищено миттєво, дані не збережено.\n');W.saver='killed'}else{writeSys('/tmp/saver.out','saver: отримано SIG'+(SIGN[sig]||sig)+', зберігаю стан...\n'+W.helpers.tk(REAL.p5)+'\n');W.saver='saved'}}
+  if(W.sigHook&&W.sigHook[pid]){const hr=W.sigHook[pid](sig,{writeSys,tk:W.helpers.tk,SIGN,p});if(hr==='keep')continue}
+  if(sig===19||sig===20){p.stat='T';continue}if(sig===18){p.stat='S';continue}if(sig===17||sig===1||sig===10||sig===12)continue;
   W.procs=W.procs.filter(q=>q.pid!==pid);for(const q of W.procs)if(q.ppid===pid){q.ppid=1;}W.procs=W.procs.filter(q=>!(q.ppid===1&&q.stat==='Z'))}
  return code};
 function writeSys(p,t){const [d,b]=W.helpers.split(p);const pr=lookup(d,true);const ex=pr.node.children[b];if(ex!=null){W.N[ex].content=t;W.N[ex].mtime=W.N[ex].ctime=tick()}else{const ino=W.helpers.node('f',{content:t,uid:1000,gid:1000,mode:0o644,mtime:tick()});pr.node.children[b]=ino}}
@@ -648,14 +651,15 @@ const PROG={
  hello2:(a,io)=>{io.out('Hello from /usr/bin/hello!\n'+W.helpers.tk(W.hello.hello2)+'\n');return 0},
  hello3:(a,io)=>{io.out('Hello from /bin/hello!\n'+W.helpers.tk(W.hello.hello3)+'\n');return 0},
  probe:(a,io)=>{io.out('probe: перевірку виконано. Результат — у коді завершення.\n');return 37},
- 'osf-streams':(a,io)=>{const t=W.helpers.tk;io.out(t(W.streams[0])+'\n');io.err(t(REAL.i1)+'\n');io.out(t(W.streams[1])+'\n');io.out(t(W.streams[2])+'\n');return 0},
- 'umask-check':(a,io)=>{const m=0o666&~W.umask;const s=modeStr({type:'f',mode:m});if(m===0o600){io.out(`Новий файл отримає права ${s} (600). Чудово!\n${W.helpers.tk(REAL.u6)}\n`);return 0}io.err(`Зараз umask ${W.umask.toString(8).padStart(4,'0')}: новий файл отримав би права ${s} (${m.toString(8)}). Потрібно -rw------- (600).\n`);return 1},
- app:(a,io,path)=>{io.err(`${path}: error while loading shared libraries: libfoo_${REAL.m2}.so.1: cannot open shared object file: No such file or directory\n`);return 127},
+ 'osf-streams':(a,io)=>{const t=W.helpers.tk;io.out(t(W.streams[0])+'\n');io.err(t(W.cfg.streamErr)+'\n');io.out(t(W.streams[1])+'\n');io.out(t(W.streams[2])+'\n');return 0},
+ 'umask-check':(a,io)=>{const m=0o666&~W.umask;const s=modeStr({type:'f',mode:m});if(m===0o600){io.out(`Новий файл отримає права ${s} (600). Чудово!\n${W.helpers.tk(W.cfg.umaskTok)}\n`);return 0}io.err(`Зараз umask ${W.umask.toString(8).padStart(4,'0')}: новий файл отримав би права ${s} (${m.toString(8)}). Потрібно -rw------- (600).\n`);return 1},
+ app:(a,io,path)=>{io.err(`${path}: error while loading shared libraries: ${W.cfg.appLib}: cannot open shared object file: No such file or directory\n`);return 127},
  prog:(a,io)=>{io.out('Hello!\n');return 0},tool:(a,io)=>{io.out('tool: ok\n');return 0},
  passwd:(a,io)=>{io.out('Changing password for student.\n');io.err('passwd: у CTF паролі не змінюються\n');return 1},
  sudo:(a,io)=>{io.err('student is not in the sudoers file.  This incident will be reported.\n');return 1},
  ctfpeek:(a,io)=>{io.out('ctfpeek 1.0: нічого цікавого. Шукай, звідки я взявся.\n');return 0},
  mapper:(a,io)=>{io.out('mapper: вже запущено (PID 7310)\n');return 0}};
+if(W.progs)Object.assign(PROG,W.progs);
 
 // ---------- parser ----------
 function tokenize(line){const toks=[];let i=0;let cur=null;const push=()=>{if(cur){toks.push(cur);cur=null}};const add=(s,m)=>{if(!cur)cur={t:'w',parts:[]};cur.parts.push({s,m})};
@@ -675,7 +679,7 @@ function tokenize(line){const toks=[];let i=0;let cur=null;const push=()=>{if(cu
 function expandVars(s){return s.replace(/\$\{PIPESTATUS\[@\]\}|\$\{(\w+)\}|\$(\?|\$|\w+)/g,(m,a,b)=>{if(m==='${PIPESTATUS[@]}')return W.pipestatus.join(' ');const k=a||b;if(k==='?')return String(W.last);if(k==='$')return '2311';return W.env[k]??W.vars[k]??''})}
 let pendErr=[];
 function capture(cmdline){const r=run(cmdline,true);pendErr.push(...r.chunks.filter(c=>c[0]===2));return (r.captured||'').replace(/\n+$/,'')}
-function expandWord(w){if(w.parts.some(p=>p.m==='c')){let s='';for(const p of w.parts)s+=p.m==='c'?capture(p.s):p.m==='s'?p.s:expandVars(p.s);return s.split(/\s+/).filter(Boolean)}let s='',glob=false;w.parts.forEach((p,i)=>{let v=p.s;if(p.m!=='s')v=expandVars(v);if(p.m==='u'){if(i===0&&(v==='~'||v.startsWith('~/')))v=home()+v.slice(1);if(/[*?[]/.test(v))glob=true}s+=v});if(!glob)return [s];
+function expandWord(w){if(w.parts.some(p=>p.m==='c')){let s='';for(const p of w.parts)s+=p.m==='c'?capture(p.s):p.m==='s'?p.s:expandVars(p.s);return s.split(/\s+/).filter(Boolean)}let s='',glob=false;const assign=w.parts[0]&&w.parts[0].m==='u'&&/^\w+=/.test(w.parts[0].s);w.parts.forEach((p,i)=>{let v=p.s;if(p.m!=='s')v=expandVars(v);if(p.m==='u'){if(i===0&&(v==='~'||v.startsWith('~/')))v=home()+v.slice(1);if(assign)v=v.replace(/(^|[=:])~(?=\/|:|$)/g,'$1'+home());if(/[*?[]/.test(v))glob=true}s+=v});if(!glob)return [s];
  const ab=s.startsWith('/');const segs=s.split('/');const last=segs.pop();const dir=segs.join('/')||(ab?'/':'');const r=lookup(dir||'.',true);if(r.err||r.node.type!=='d')return [s];const re=globRe(last);const hits=listNames(r).filter(n=>re.test(n)&&(!n.startsWith('.')||last.startsWith('.'))).sort();if(!hits.length)return [s];return hits.map(h=>(dir?(dir==='/'?'/':dir+'/'):'')+h)}
 
 function runCommand(argv,io,path){const name=argv[0];const args=argv.slice(1);
@@ -753,8 +757,8 @@ out.addEventListener('mouseup',()=>{if(!window.getSelection().toString())cmd.foc
 cmd.focus({preventScroll:true});
 
 // ---- tasks panel ----
-let solved={};try{solved=JSON.parse(localStorage.getItem('osctf-solved')||'{}')}catch(e){}
-const save=()=>{try{localStorage.setItem('osctf-solved',JSON.stringify(solved))}catch(e){}};
+const KEY=typeof CTF_KEY!=='undefined'?CTF_KEY:'osctf-solved';let solved={};try{solved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(solved))}catch(e){}};
 const fmtT=s=>esc(s).replace(/(\.\/[\w-]+|codes\/&lt;[^&]+&gt;\.txt|\/[\w/.\-]+|[\w-]+\.(?:txt|fifo)|\bstart\b|\bTOKEN\b|\bPATH\b|\bumask\b|\bhello\b|\bsaver\b|\bmapper\b|\benvkeeper\b|\bbackupd\b|\blogger\b|\bosf-streams\b|\bapp\b|\bbin\/|\bperms\/|\bdevs\/|\bt04\b|tk-)/g,'<code>$1</code>');
 let n=0;
 document.getElementById('list').innerHTML=TASKS.map(g=>{const rows=g.items.map(([id,txt],k)=>{n++;return `<div class="t" data-id="${id}"><p><b>${String(n).padStart(2,'0')}</b>${fmtT(txt)}</p><div class="ans"><input maxlength="24" placeholder="8 символів" aria-label="Токен для завдання ${n}" data-id="${id}"><button class="btn" data-id="${id}">Перевірити</button><span class="msg" aria-live="polite"></span></div></div>`}).join('');
